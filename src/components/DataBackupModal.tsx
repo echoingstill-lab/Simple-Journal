@@ -1,5 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Download, Upload, X } from 'lucide-react';
+import { User } from 'firebase/auth';
+import {
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Download,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { SyncStatus } from '../hooks/useJournalStore';
 import {
   AuroraStoreData,
   DailyJournalEntry,
@@ -15,12 +28,21 @@ import { toDateKey } from '../utils/dateUtils';
 interface DataBackupModalProps {
   open: boolean;
   store: AuroraStoreData;
+  user: User | null;
+  authBusy: boolean;
+  authError: string | null;
+  syncStatus: SyncStatus;
+  localGuestEntryCount: number;
   onClose: () => void;
+  onSignIn: () => void;
+  onSignOut: () => void;
+  onSyncLocalToCloud: () => Promise<number>;
   onImportEntries: (
     entries: Record<string, DailyJournalEntry>,
     mode: 'merge' | 'replace',
     defaultMedLabels?: DefaultMedLabels
-  ) => void;
+  ) => void | Promise<void>;
+  onClearAllEntries: () => void | Promise<void>;
 }
 
 interface PendingImport {
@@ -33,17 +55,29 @@ interface PendingImport {
 export const DataBackupModal: React.FC<DataBackupModalProps> = ({
   open,
   store,
+  user,
+  authBusy,
+  authError,
+  syncStatus,
+  localGuestEntryCount,
   onClose,
+  onSignIn,
+  onSignOut,
+  onSyncLocalToCloud,
   onImportEntries,
+  onClearAllEntries,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [syncingLocal, setSyncingLocal] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
       setPendingImport(null);
+      setConfirmReset(false);
       setStatusMsg(null);
       setErrorMsg(null);
       return;
@@ -97,9 +131,9 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
     }
   };
 
-  const applyImport = (mode: 'merge' | 'replace') => {
+  const applyImport = async (mode: 'merge' | 'replace') => {
     if (!pendingImport) return;
-    onImportEntries(
+    await onImportEntries(
       pendingImport.entries,
       mode,
       pendingImport.defaultMedLabels
@@ -113,6 +147,21 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
     setErrorMsg(null);
   };
 
+  const handlePushLocal = async () => {
+    setSyncingLocal(true);
+    setErrorMsg(null);
+    try {
+      const uploaded = await onSyncLocalToCloud();
+      setStatusMsg(
+        uploaded > 0
+          ? `Synced ${uploaded} local ${uploaded === 1 ? 'day' : 'days'} to your cloud account.`
+          : 'All local entries are already present in your cloud account.'
+      );
+    } finally {
+      setSyncingLocal(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center p-gutter-md bg-light-on-surface/35 dark:bg-black/55"
@@ -123,7 +172,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
         aria-modal="true"
         aria-labelledby="backup-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
+        className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <header className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
           <div>
@@ -131,11 +180,11 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
               id="backup-modal-title"
               className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"
             >
-              Data &amp; Backup
+              Cloud Sync &amp; Backup
             </h2>
             <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-              Auto-saved locally in this browser · {entryCount}{' '}
-              {entryCount === 1 ? 'day' : 'days'} stored
+              {user ? 'Synced with Google Account' : 'Saved locally in this browser'} ·{' '}
+              {entryCount} {entryCount === 1 ? 'day' : 'days'} stored
             </p>
           </div>
           <button
@@ -147,6 +196,98 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
             <X className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </header>
+
+        {/* Cloud Sync Section */}
+        <section className="flex flex-col gap-gutter-xs rounded-md bg-light-surface-container/60 dark:bg-dark-surface-container-high/70 border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-xs">
+            <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Cloud Account Sync
+            </span>
+            {user && (
+              <span className="inline-flex items-center gap-1 font-mono text-mono-sm text-light-secondary dark:text-dark-secondary">
+                {syncStatus === 'syncing' ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    <span>Syncing</span>
+                  </>
+                ) : syncStatus === 'offline' ? (
+                  <>
+                    <CloudOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Offline</span>
+                  </>
+                ) : (
+                  <>
+                    <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Live</span>
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+
+          {!user ? (
+            <>
+              <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                Sign in with Google to automatically sync your journal, medications, and handwriting across iPad, phone, and desktop.
+              </p>
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={onSignIn}
+                className="mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap disabled:opacity-60"
+              >
+                <LogIn className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="font-label text-label-lg">
+                  {authBusy ? 'Signing in...' : 'Sign in with Google'}
+                </span>
+              </button>
+            </>
+          ) : (
+            <div className="flex flex-col gap-gutter-sm">
+              <div className="flex items-center justify-between gap-gutter-sm rounded-sm bg-light-surface-container-lowest dark:bg-dark-surface-container px-gutter-sm py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="min-w-0">
+                  <p className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate">
+                    {user.displayName || 'Aurora Member'}
+                  </p>
+                  <p className="font-mono text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                    {user.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm whitespace-nowrap shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+
+              {localGuestEntryCount > 0 && (
+                <button
+                  type="button"
+                  disabled={syncingLocal}
+                  onClick={() => void handlePushLocal()}
+                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm hover:opacity-90 transition-opacity whitespace-nowrap disabled:opacity-60"
+                >
+                  <Cloud className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    {syncingLocal
+                      ? 'Uploading...'
+                      : `Merge ${localGuestEntryCount} Local Browser Entries`}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {authError && (
+            <p className="font-body text-xs text-light-error dark:text-dark-error">
+              {authError}
+            </p>
+          )}
+        </section>
 
         {/* Export Section */}
         <section className="flex flex-col gap-gutter-xs rounded-md bg-light-surface-container/60 dark:bg-dark-surface-container-high/70 border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
@@ -202,14 +343,14 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
               <div className="flex flex-wrap items-center gap-gutter-xs">
                 <button
                   type="button"
-                  onClick={() => applyImport('merge')}
+                  onClick={() => void applyImport('merge')}
                   className="flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm whitespace-nowrap hover:opacity-90"
                 >
                   Merge
                 </button>
                 <button
                   type="button"
-                  onClick={() => applyImport('replace')}
+                  onClick={() => void applyImport('replace')}
                   className="flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm whitespace-nowrap hover:opacity-90"
                 >
                   Replace All
@@ -222,6 +363,57 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                   Cancel
                 </button>
               </div>
+            </div>
+          )}
+        </section>
+
+        {/* Reset / Clear All Section */}
+        <section className="flex flex-col gap-gutter-xs rounded-md bg-light-surface-container/60 dark:bg-dark-surface-container-high/70 border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+          <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Start Fresh
+          </span>
+          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Clear all {user ? 'cloud & cached' : 'demo or saved'} entries to start with a blank journal.
+          </p>
+          {!confirmReset ? (
+            <button
+              type="button"
+              disabled={entryCount === 0}
+              onClick={() => {
+                setConfirmReset(true);
+                setStatusMsg(null);
+                setErrorMsg(null);
+              }}
+              className={`mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border transition-colors whitespace-nowrap ${
+                entryCount === 0
+                  ? 'border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-light-outline/50 dark:text-dark-outline/50 cursor-not-allowed'
+                  : 'border-light-error/40 dark:border-dark-error/40 text-light-error dark:text-dark-error hover:bg-light-error-container/60 dark:hover:bg-dark-error-container/40'
+              }`}
+            >
+              <Trash2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="font-label text-label-lg">Clear All Entries</span>
+            </button>
+          ) : (
+            <div className="mt-1 flex items-center gap-gutter-xs">
+              <button
+                type="button"
+                onClick={async () => {
+                  await onClearAllEntries();
+                  setConfirmReset(false);
+                  setErrorMsg(null);
+                  setStatusMsg('All journal entries have been cleared.');
+                }}
+                className="flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-sm whitespace-nowrap hover:opacity-90"
+              >
+                Confirm Delete All
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm whitespace-nowrap"
+              >
+                Cancel
+              </button>
             </div>
           )}
         </section>

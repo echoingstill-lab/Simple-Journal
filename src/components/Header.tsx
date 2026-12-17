@@ -1,17 +1,23 @@
 import React from 'react';
+import { User } from 'firebase/auth';
 import {
   BookOpen,
   Calendar,
+  Cloud,
+  CloudOff,
   Database,
   HelpCircle,
   Keyboard,
   Moon,
   PenTool,
+  RefreshCw,
   Sun,
   SunMoon,
 } from 'lucide-react';
+import { SyncStatus } from '../hooks/useJournalStore';
 import { AppView, InputMode, ThemeMode } from '../types/journal';
 import { AuroraLogo } from './AuroraLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   activeView: AppView;
@@ -23,6 +29,9 @@ interface HeaderProps {
   onChangeThemeMode: (mode: ThemeMode) => void;
   onOpenBackup: () => void;
   onOpenGuide: () => void;
+  user: User | null;
+  syncStatus: SyncStatus;
+  onSignIn: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -35,6 +44,9 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeThemeMode,
   onOpenBackup,
   onOpenGuide,
+  user,
+  syncStatus,
+  onSignIn,
 }) => {
   const isPencil = canHandwrite && inputMode === 'pencil';
 
@@ -107,13 +119,13 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Right: Input Mode (Tablet only) + Theme Switcher + Backup */}
+          {/* Right: Input Mode (Tablet & Desktop) + Theme Switcher + Backup */}
           <div className="flex items-center gap-gutter-xs lg:gap-gutter-sm shrink-0">
             {canHandwrite && activeView === 'daily' && (
               <div
                 role="tablist"
                 aria-label="Input Mode"
-                className="hidden md:inline-flex xl:hidden items-center gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shrink-0"
+                className="hidden md:inline-flex items-center gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shrink-0"
               >
                 <button
                   type="button"
@@ -181,16 +193,54 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={onOpenBackup}
-              title="Data & Backup (Import / Export)"
-              aria-label="Data and Backup"
-              className="inline-flex items-center justify-center gap-gutter-xs w-9 lg:w-auto lg:px-gutter-sm h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
-            >
-              <Database className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden lg:inline font-label text-label-sm">Backup</span>
-            </button>
+            <PWAInstallButton />
+
+            {user ? (
+              <button
+                type="button"
+                onClick={onOpenBackup}
+                title={`Cloud Sync (${user.email ?? 'Signed in'}) — ${syncStatus}`}
+                aria-label="Cloud Sync and Backup"
+                className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm h-9 rounded-full bg-light-secondary-container/70 dark:bg-dark-secondary-container/70 border border-light-outline-variant dark:border-dark-outline-variant text-light-on-secondary-container dark:text-dark-on-secondary-container hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+              >
+                {syncStatus === 'syncing' ? (
+                  <RefreshCw className="w-4 h-4 shrink-0 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : syncStatus === 'offline' ? (
+                  <CloudOff className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Cloud className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span className="hidden lg:inline font-label text-label-sm max-w-[96px] truncate">
+                  {user.displayName?.split(' ')[0] || 'Synced'}
+                </span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  title="Sign in with Google for Cloud Sync"
+                  aria-label="Sign in with Google"
+                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm h-9 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                >
+                  <Cloud className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hidden lg:inline font-label text-label-sm">
+                    Sign In
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenBackup}
+                  title="Data & Backup (Import / Export)"
+                  aria-label="Data and Backup"
+                  className="inline-flex items-center justify-center gap-gutter-xs w-9 lg:w-auto lg:px-gutter-sm h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change whitespace-nowrap shrink-0"
+                >
+                  <Database className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hidden lg:inline font-label text-label-sm">Backup</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -220,6 +270,8 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <div className="flex items-center gap-1.5">
+            <PWAInstallButton compact />
+
             <button
               type="button"
               onClick={onOpenGuide}
@@ -233,11 +285,23 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenBackup}
-              title="Data & Backup"
-              aria-label="Data and Backup"
-              className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors"
+              title={user ? 'Cloud Sync & Backup' : 'Sign In & Backup'}
+              aria-label="Sync and Backup"
+              className={`w-8 h-8 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant transition-colors ${
+                user
+                  ? 'bg-light-secondary-container/80 dark:bg-dark-secondary-container/80 text-light-on-secondary-container dark:text-dark-on-secondary-container'
+                  : 'bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+              }`}
             >
-              <Database className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              {user ? (
+                syncStatus === 'offline' ? (
+                  <CloudOff className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Cloud className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                )
+              ) : (
+                <Database className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              )}
             </button>
 
             <div

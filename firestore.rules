@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidMedLabels(labels) {
+      return labels is map
+        && labels.keys().hasAll(['am', 'noon', 'pm'])
+        && labels.keys().hasOnly(['am', 'noon', 'pm'])
+        && labels.am is string && labels.am.size() >= 1 && labels.am.size() <= 80
+        && labels.noon is string && labels.noon.size() >= 1 && labels.noon.size() <= 80
+        && labels.pm is string && labels.pm.size() >= 1 && labels.pm.size() <= 80;
+    }
+
+    function isValidMealSlot(slot) {
+      return slot is map
+        && slot.keys().hasAll(['source', 'text', 'medLabel', 'medTaken'])
+        && slot.keys().hasOnly(['source', 'text', 'medLabel', 'medTaken'])
+        && (slot.source == null || (slot.source is string && slot.source in ['Home', 'Takeout', 'Out']))
+        && slot.text is string && slot.text.size() <= 500
+        && slot.medLabel is string && slot.medLabel.size() >= 1 && slot.medLabel.size() <= 80
+        && slot.medTaken is bool;
+    }
+
+    function isValidMealsMap(meals) {
+      return meals is map
+        && meals.keys().hasAll(['am', 'noon', 'pm'])
+        && meals.keys().hasOnly(['am', 'noon', 'pm'])
+        && isValidMealSlot(meals.am)
+        && isValidMealSlot(meals.noon)
+        && isValidMealSlot(meals.pm);
+    }
+
+    function isValidGratitudeList(list) {
+      return list is list
+        && list.size() == 5
+        && list[0] is string && list[0].size() <= 500
+        && list[1] is string && list[1].size() <= 500
+        && list[2] is string && list[2].size() <= 500
+        && list[3] is string && list[3].size() <= 500
+        && list[4] is string && list[4].size() <= 500;
+    }
+
+    function isValidStrokesLayer(layer) {
+      return layer is list
+        && layer.size() <= 400
+        && (layer.size() == 0 || (
+          layer[0] is map
+          && layer[0].keys().hasAll(['tool', 'points'])
+          && layer[0].keys().hasOnly(['tool', 'points'])
+          && layer[0].tool is string
+          && layer[0].tool in ['pen', 'highlighter', 'eraser']
+          && layer[0].points is list
+          && layer[0].points.size() <= 2000
+        ));
+    }
+
+    function isValidStrokesMap(strokes) {
+      return strokes is map
+        && strokes.keys().hasAll(['notes', 'highlight'])
+        && strokes.keys().hasOnly(['notes', 'highlight'])
+        && isValidStrokesLayer(strokes.notes)
+        && isValidStrokesLayer(strokes.highlight);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll(['ownerId', 'defaultMedLabels', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'defaultMedLabels', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && isValidMedLabels(data.defaultMedLabels)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId', 'dateKey', 'meals', 'notes', 'gratitude',
+          'happyMoment', 'strokes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dateKey', 'meals', 'notes', 'gratitude',
+          'happyMoment', 'strokes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && isValidDateKey(data.dateKey) && data.dateKey == dateKey
+        && isValidMealsMap(data.meals)
+        && data.notes is string && data.notes.size() <= 10000
+        && isValidGratitudeList(data.gratitude)
+        && data.happyMoment is string && data.happyMoment.size() <= 5000
+        && isValidStrokesMap(data.strokes)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // User Settings Document
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['defaultMedLabels', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Daily Journal Entries Subcollection
+      match /entries/{dateKey} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidDateKey(dateKey);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidJournalEntry(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidJournalEntry(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'meals', 'notes', 'gratitude', 'happyMoment', 'strokes', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidDateKey(dateKey);
+      }
+    }
+  }
+}

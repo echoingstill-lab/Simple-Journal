@@ -11,9 +11,9 @@ import {
   formatSlashDate,
   getMonthLabel,
   getMonthMatrix,
+  getTodayDateKey,
   getWeekdayShort,
   parseDateKey,
-  TODAY_DATE_KEY,
 } from '../utils/dateUtils';
 
 interface CalendarViewProps {
@@ -51,6 +51,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     return count;
   }, [cells, entries]);
 
+  const todayDateKey = getTodayDateKey();
+
   const shiftMonth = (delta: number) => {
     const dt = new Date(viewYear, viewMonth + delta, 1);
     setViewYear(dt.getFullYear());
@@ -58,15 +60,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   const jumpToToday = () => {
-    const today = parseDateKey(TODAY_DATE_KEY);
+    const today = parseDateKey(todayDateKey);
     setViewYear(today.getFullYear());
     setViewMonth(today.getMonth());
-    onSelectDateKey(TODAY_DATE_KEY);
+    onSelectDateKey(todayDateKey);
   };
 
   const selectedEntry = entries[selectedDateKey];
   const selectedMeaningful = isEntryMeaningful(selectedEntry);
-  const selectedIsToday = selectedDateKey === TODAY_DATE_KEY;
+  const selectedIsToday = selectedDateKey === todayDateKey;
   const selectedMedsCount = selectedEntry
     ? (['am', 'noon', 'pm'] as const).filter(
         (s) => selectedEntry.meals[s].medTaken
@@ -166,7 +168,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             const hasEntry = isEntryMeaningful(entry);
             const hasPencil = hasHandwriting(entry);
             const isSelected = dateKey === selectedDateKey;
-            const isToday = dateKey === TODAY_DATE_KEY;
+            const isToday = dateKey === todayDateKey;
 
             return (
               <button
@@ -281,17 +283,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </button>
             </header>
 
-            {/* Mobile compact preview */}
-            <p className="md:hidden font-body text-body-md text-balance break-words text-light-on-surface dark:text-dark-on-surface">
-              {selectedMeaningful && selectedEntry?.notes.trim()
-                ? selectedEntry.notes
-                : selectedMeaningful && selectedEntry?.happyMoment.trim()
-                  ? selectedEntry.happyMoment
-                  : 'No journal entry for this day yet. Tap below to start writing.'}
-            </p>
-
-            {/* Desktop / iPad expanded preview */}
-            <div className="hidden md:flex flex-col gap-gutter-md min-w-0">
+            {/* Day Detail Preview (Mobile, Tablet & Desktop) */}
+            <div className="flex flex-col gap-gutter-md min-w-0">
               {/* MEALS Summary */}
               <div className="flex flex-col gap-gutter-xs min-w-0">
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">

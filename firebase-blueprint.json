@@ -1,0 +1,107 @@
+{
+  "entities": {
+    "UserJournalSettings": {
+      "title": "UserJournalSettings",
+      "description": "Per-user synced medication default labels and account metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "defaultMedLabels": {
+          "type": "object",
+          "description": "Default medication labels for AM, NOON, and PM slots."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "defaultMedLabels", "createdAt", "updatedAt"]
+    },
+    "DailyJournalEntry": {
+      "title": "DailyJournalEntry",
+      "description": "A single day's journal record including meals, meds, notes, gratitude, highlight, and handwriting strokes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Date key in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "meals": {
+          "type": "object",
+          "description": "Meal and medication records for am, noon, and pm slots."
+        },
+        "notes": {
+          "type": "string",
+          "description": "What I Did Today text notes.",
+          "maxLength": 10000
+        },
+        "gratitude": {
+          "type": "array",
+          "description": "Five gratitude items for the day."
+        },
+        "happyMoment": {
+          "type": "string",
+          "description": "One Happy Moment highlight text.",
+          "maxLength": 5000
+        },
+        "strokes": {
+          "type": "object",
+          "description": "Handwriting stroke arrays for notes and highlight layers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "meals",
+        "notes",
+        "gratitude",
+        "happyMoment",
+        "strokes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserJournalSettings" },
+      "description": "Private user settings and default medication labels."
+    },
+    "/users/{userId}/entries/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyJournalEntry" },
+      "description": "User's private daily journal entries keyed by YYYY-MM-DD."
+    }
+  }
+}

@@ -37,17 +37,17 @@ const GUIDE_ITEMS = [
   },
   {
     icon: PenTool,
-    title: '4. Tablet Pencil Mode',
-    titleCn: '平板端支持点阵手写',
+    title: '4. Tablet & Desktop Pencil Mode',
+    titleCn: '平板与桌面端支持点阵手写',
     description:
-      'On tablet viewports, use the Type | Pencil toggle in the top bar to handwrite or highlight directly on the dot-grid note areas.',
+      'Use the Type | Pencil toggle in the top bar on iPad or desktop to handwrite, highlight, undo, or sketch directly on the dot-grid note areas.',
   },
   {
     icon: Database,
-    title: '5. Auto-Save & JSON Backup',
-    titleCn: '实时自动保存与备份迁移',
+    title: '5. Cloud Sync, Offline PWA & Backup',
+    titleCn: '跨设备云同步、离线安装与备份',
     description:
-      'Every edit saves automatically in this browser. Open Backup in the top bar to export a JSON file or import/merge records across your iOS and desktop devices.',
+      'Sign in with Google to sync automatically across iPad, phone, and desktop, install Aurora to your Home Screen for offline use, or export/import JSON backups anytime.',
   },
 ];
 

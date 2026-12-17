@@ -1,32 +1,82 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { User } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import {
   createEmptyEntry,
   INITIAL_MED_LABELS,
   SEED_ENTRIES,
 } from '../data/seedEntries';
+import { OperationType, db, handleFirestoreError } from '../firebase';
 import {
   AuroraStoreData,
   DailyJournalEntry,
   DefaultMedLabels,
+  MealSlot,
   MealSlotKey,
   MealSource,
   Stroke,
 } from '../types/journal';
 
 const STORE_KEY = 'aurora-journal-store-v1';
+const CLOUD_CACHE_PREFIX = 'aurora-cloud-cache-v1-';
 
-function loadInitialStore(): AuroraStoreData {
+// Payload limits mirrored verbatim from firebase-blueprint.json & firestore.rules
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_MEAL_TEXT_LEN = 500;
+const MAX_MED_LABEL_LEN = 80;
+const MAX_NOTES_LEN = 10000;
+const MAX_HAPPY_LEN = 5000;
+const MAX_GRATITUDE_LEN = 500;
+const MAX_STROKES_PER_LAYER = 400;
+const MAX_POINTS_PER_STROKE = 2000;
+const WRITE_DEBOUNCE_MS = 1200;
+
+export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'error';
+
+function normalizeStoredEntries(
+  rawEntries: Record<string, unknown>,
+  medDefaults: DefaultMedLabels
+): Record<string, DailyJournalEntry> {
+  const normalized: Record<string, DailyJournalEntry> = {};
+  for (const [key, val] of Object.entries(rawEntries)) {
+    if (!DATE_KEY_PATTERN.test(key) || !val || typeof val !== 'object') continue;
+    normalized[key] = parseFirestoreEntry(
+      key,
+      val as Record<string, unknown>,
+      medDefaults
+    );
+  }
+  return normalized;
+}
+
+function loadGuestStore(): AuroraStoreData {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AuroraStoreData>;
-      return {
-        entries:
-          parsed.entries && Object.keys(parsed.entries).length > 0
-            ? parsed.entries
-            : SEED_ENTRIES,
-        defaultMedLabels: parsed.defaultMedLabels ?? INITIAL_MED_LABELS,
-      };
+      if (parsed && typeof parsed.entries === 'object' && parsed.entries !== null) {
+        const medDefaults = parsed.defaultMedLabels ?? INITIAL_MED_LABELS;
+        return {
+          entries: normalizeStoredEntries(
+            parsed.entries as Record<string, unknown>,
+            medDefaults
+          ),
+          defaultMedLabels: medDefaults,
+        };
+      }
     }
   } catch {
     // fallback to seed
@@ -35,6 +85,144 @@ function loadInitialStore(): AuroraStoreData {
     entries: SEED_ENTRIES,
     defaultMedLabels: INITIAL_MED_LABELS,
   };
+}
+
+function loadCloudCache(uid: string): AuroraStoreData {
+  try {
+    const raw = localStorage.getItem(`${CLOUD_CACHE_PREFIX}${uid}`);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<AuroraStoreData>;
+      if (parsed && typeof parsed.entries === 'object' && parsed.entries !== null) {
+        const medDefaults = parsed.defaultMedLabels ?? INITIAL_MED_LABELS;
+        return {
+          entries: normalizeStoredEntries(
+            parsed.entries as Record<string, unknown>,
+            medDefaults
+          ),
+          defaultMedLabels: medDefaults,
+        };
+      }
+    }
+  } catch {
+    // ignore cache read errors
+  }
+  return {
+    entries: {},
+    defaultMedLabels: INITIAL_MED_LABELS,
+  };
+}
+
+function clampStrokes(strokes: Stroke[]): Stroke[] {
+  return strokes.slice(-MAX_STROKES_PER_LAYER).map((s) => ({
+    tool: s.tool,
+    points: s.points.slice(0, MAX_POINTS_PER_STROKE).map((p) => ({
+      x: Number.isFinite(p.x) ? p.x : 0,
+      y: Number.isFinite(p.y) ? p.y : 0,
+      pressure: Number.isFinite(p.pressure) ? p.pressure : 0.55,
+    })),
+  }));
+}
+
+function clampMealSlot(slot: MealSlot, fallbackLabel: string): MealSlot {
+  const medLabel = (slot.medLabel || fallbackLabel).trim().slice(0, MAX_MED_LABEL_LEN) || fallbackLabel;
+  return {
+    source: slot.source,
+    text: (slot.text || '').slice(0, MAX_MEAL_TEXT_LEN),
+    medLabel,
+    medTaken: Boolean(slot.medTaken),
+  };
+}
+
+function sanitizeEntryForCloud(
+  entry: DailyJournalEntry,
+  medDefaults: DefaultMedLabels
+) {
+  return {
+    dateKey: entry.dateKey,
+    meals: {
+      am: clampMealSlot(entry.meals.am, medDefaults.am),
+      noon: clampMealSlot(entry.meals.noon, medDefaults.noon),
+      pm: clampMealSlot(entry.meals.pm, medDefaults.pm),
+    },
+    notes: (entry.notes || '').slice(0, MAX_NOTES_LEN),
+    gratitude: [
+      (entry.gratitude[0] || '').slice(0, MAX_GRATITUDE_LEN),
+      (entry.gratitude[1] || '').slice(0, MAX_GRATITUDE_LEN),
+      (entry.gratitude[2] || '').slice(0, MAX_GRATITUDE_LEN),
+      (entry.gratitude[3] || '').slice(0, MAX_GRATITUDE_LEN),
+      (entry.gratitude[4] || '').slice(0, MAX_GRATITUDE_LEN),
+    ] as [string, string, string, string, string],
+    happyMoment: (entry.happyMoment || '').slice(0, MAX_HAPPY_LEN),
+    strokes: {
+      notes: clampStrokes(entry.strokes.notes || []),
+      highlight: clampStrokes(entry.strokes.highlight || []),
+    },
+  };
+}
+
+function parseFirestoreEntry(
+  dateKey: string,
+  data: Record<string, unknown>,
+  fallbackMedLabels: DefaultMedLabels
+): DailyJournalEntry {
+  const base = createEmptyEntry(dateKey, fallbackMedLabels);
+  const rawMeals =
+    data.meals && typeof data.meals === 'object'
+      ? (data.meals as Record<string, unknown>)
+      : {};
+  const parseSlot = (rawSlot: unknown, fallback: MealSlot): MealSlot => {
+    if (!rawSlot || typeof rawSlot !== 'object') return fallback;
+    const obj = rawSlot as Record<string, unknown>;
+    const src =
+      obj.source === 'Home' || obj.source === 'Takeout' || obj.source === 'Out'
+        ? obj.source
+        : null;
+    return {
+      source: src,
+      text: typeof obj.text === 'string' ? obj.text : fallback.text,
+      medLabel:
+        typeof obj.medLabel === 'string' && obj.medLabel.trim()
+          ? obj.medLabel
+          : fallback.medLabel,
+      medTaken: typeof obj.medTaken === 'boolean' ? obj.medTaken : fallback.medTaken,
+    };
+  };
+
+  const rawGrat = Array.isArray(data.gratitude) ? data.gratitude : [];
+  const rawStrokes =
+    data.strokes && typeof data.strokes === 'object'
+      ? (data.strokes as Record<string, unknown>)
+      : {};
+
+  return {
+    dateKey,
+    meals: {
+      am: parseSlot(rawMeals.am, base.meals.am),
+      noon: parseSlot(rawMeals.noon, base.meals.noon),
+      pm: parseSlot(rawMeals.pm, base.meals.pm),
+    },
+    notes: typeof data.notes === 'string' ? data.notes : '',
+    gratitude: [
+      typeof rawGrat[0] === 'string' ? rawGrat[0] : '',
+      typeof rawGrat[1] === 'string' ? rawGrat[1] : '',
+      typeof rawGrat[2] === 'string' ? rawGrat[2] : '',
+      typeof rawGrat[3] === 'string' ? rawGrat[3] : '',
+      typeof rawGrat[4] === 'string' ? rawGrat[4] : '',
+    ],
+    happyMoment: typeof data.happyMoment === 'string' ? data.happyMoment : '',
+    strokes: {
+      notes: Array.isArray(rawStrokes.notes) ? (rawStrokes.notes as Stroke[]) : [],
+      highlight: Array.isArray(rawStrokes.highlight)
+        ? (rawStrokes.highlight as Stroke[])
+        : [],
+    },
+  };
+}
+
+function isPermissionError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  const code = (error as { code?: string })?.code;
+  return code === 'permission-denied' || msg.includes('permission') || msg.includes('insufficient');
 }
 
 export function isEntryMeaningful(entry: DailyJournalEntry | undefined): boolean {
@@ -63,16 +251,317 @@ export function hasHandwriting(entry: DailyJournalEntry | undefined): boolean {
   return entry.strokes.notes.length > 0 || entry.strokes.highlight.length > 0;
 }
 
-export function useJournalStore() {
-  const [store, setStore] = useState<AuroraStoreData>(loadInitialStore);
+export function useJournalStore(user: User | null, authReady: boolean) {
+  const uid = authReady && user ? user.uid : null;
 
+  const [store, setStore] = useState<AuroraStoreData>(loadGuestStore);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
+
+  const storeRef = useRef(store);
+  storeRef.current = store;
+
+  const uidRef = useRef<string | null>(uid);
+  uidRef.current = uid;
+
+  const knownCloudDocsRef = useRef<Set<string>>(new Set());
+  const cloudSettingsExistsRef = useRef(false);
+  const dirtyTimersRef = useRef<Map<string, number>>(new Map());
+  const settingsTimerRef = useRef<number | null>(null);
+  const pendingDirtyDatesRef = useRef<Set<string>>(new Set());
+  const fetchedOlderDatesRef = useRef<Set<string>>(new Set());
+
+  // Persist to localStorage (guest store when signed out, per-user cache when signed in)
   useEffect(() => {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      if (uid) {
+        localStorage.setItem(`${CLOUD_CACHE_PREFIX}${uid}`, JSON.stringify(store));
+      } else if (authReady) {
+        localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      }
     } catch {
-      // ignore quota errors
+      // ignore storage quota errors
     }
-  }, [store]);
+  }, [store, uid, authReady]);
+
+  // Clear pending timers on uid change or unmount
+  const clearAllTimers = useCallback(() => {
+    for (const timer of dirtyTimersRef.current.values()) {
+      window.clearTimeout(timer);
+    }
+    dirtyTimersRef.current.clear();
+    pendingDirtyDatesRef.current.clear();
+    if (settingsTimerRef.current !== null) {
+      window.clearTimeout(settingsTimerRef.current);
+      settingsTimerRef.current = null;
+    }
+  }, []);
+
+  // Switch between guest localStore and signed-in Firestore live sync
+  useEffect(() => {
+    if (!authReady) return;
+
+    clearAllTimers();
+    knownCloudDocsRef.current.clear();
+    fetchedOlderDatesRef.current.clear();
+    cloudSettingsExistsRef.current = false;
+
+    if (!uid) {
+      setStore(loadGuestStore());
+      setSyncStatus('local');
+      return;
+    }
+
+    setStore(loadCloudCache(uid));
+    setSyncStatus('syncing');
+
+    let cancelled = false;
+    const userDocRef = doc(db, 'users', uid);
+
+    (async () => {
+      try {
+        const snap = await getDoc(userDocRef);
+        if (cancelled) return;
+        if (snap.exists()) {
+          cloudSettingsExistsRef.current = true;
+          const data = snap.data() as { defaultMedLabels?: DefaultMedLabels };
+          if (data.defaultMedLabels) {
+            setStore((prev) => ({
+              ...prev,
+              defaultMedLabels: data.defaultMedLabels,
+            }));
+          }
+        }
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.GET, `users/${uid}`);
+        }
+        if (!cancelled) setSyncStatus('offline');
+      }
+    })();
+
+    const entriesPath = `users/${uid}/entries`;
+    const q = query(
+      collection(db, entriesPath),
+      orderBy('dateKey', 'desc'),
+      limit(120)
+    );
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        if (cancelled) return;
+        setStore((prev) => {
+          const medDefaults = prev.defaultMedLabels ?? INITIAL_MED_LABELS;
+          const nextEntries: Record<string, DailyJournalEntry> = { ...prev.entries };
+
+          // Keep dirty entries untouched; replace/insert clean entries from snapshot
+          const cloudKeysInWindow = new Set<string>();
+          for (const docSnap of snapshot.docs) {
+            const dk = docSnap.id;
+            cloudKeysInWindow.add(dk);
+            knownCloudDocsRef.current.add(dk);
+            if (pendingDirtyDatesRef.current.has(dk)) continue;
+            nextEntries[dk] = parseFirestoreEntry(
+              dk,
+              docSnap.data() as Record<string, unknown>,
+              medDefaults
+            );
+          }
+
+          return {
+            ...prev,
+            entries: nextEntries,
+          };
+        });
+        setSyncStatus('synced');
+      },
+      (err) => {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.LIST, entriesPath);
+        }
+        setSyncStatus('offline');
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      clearAllTimers();
+    };
+  }, [authReady, uid, clearAllTimers]);
+
+  const flushSettingsToCloud = useCallback(
+    async (targetUid: string, labels: DefaultMedLabels) => {
+      const clamped: DefaultMedLabels = {
+        am: labels.am.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS.am,
+        noon: labels.noon.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS.noon,
+        pm: labels.pm.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS.pm,
+      };
+      const userPath = `users/${targetUid}`;
+      const userRef = doc(db, 'users', targetUid);
+      setSyncStatus('syncing');
+      try {
+        if (!cloudSettingsExistsRef.current) {
+          const existingSnap = await getDoc(userRef);
+          if (existingSnap.exists()) {
+            cloudSettingsExistsRef.current = true;
+          }
+        }
+        if (cloudSettingsExistsRef.current) {
+          await updateDoc(userRef, {
+            defaultMedLabels: clamped,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await setDoc(userRef, {
+            ownerId: targetUid,
+            defaultMedLabels: clamped,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          cloudSettingsExistsRef.current = true;
+        }
+        setSyncStatus('synced');
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.WRITE, userPath);
+        }
+        setSyncStatus('offline');
+      }
+    },
+    []
+  );
+
+  const scheduleSettingsWrite = useCallback(
+    (labels: DefaultMedLabels) => {
+      const activeUid = uidRef.current;
+      if (!activeUid) return;
+      if (settingsTimerRef.current !== null) {
+        window.clearTimeout(settingsTimerRef.current);
+      }
+      settingsTimerRef.current = window.setTimeout(() => {
+        settingsTimerRef.current = null;
+        void flushSettingsToCloud(activeUid, labels);
+      }, 1000);
+    },
+    [flushSettingsToCloud]
+  );
+
+  const flushEntryToCloud = useCallback(
+    async (targetUid: string, dateKey: string) => {
+      if (!DATE_KEY_PATTERN.test(dateKey)) return;
+      const latestStore = storeRef.current;
+      const rawEntry = latestStore.entries[dateKey];
+      if (!rawEntry) return;
+
+      const medDefaults = latestStore.defaultMedLabels ?? INITIAL_MED_LABELS;
+      const clean = sanitizeEntryForCloud(rawEntry, medDefaults);
+      const entryPath = `users/${targetUid}/entries/${dateKey}`;
+      const entryRef = doc(db, 'users', targetUid, 'entries', dateKey);
+
+      setSyncStatus('syncing');
+      try {
+        let exists = knownCloudDocsRef.current.has(dateKey);
+        if (!exists) {
+          const snap = await getDoc(entryRef);
+          exists = snap.exists();
+          if (exists) knownCloudDocsRef.current.add(dateKey);
+        }
+
+        if (exists) {
+          await updateDoc(entryRef, {
+            meals: clean.meals,
+            notes: clean.notes,
+            gratitude: clean.gratitude,
+            happyMoment: clean.happyMoment,
+            strokes: clean.strokes,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await setDoc(entryRef, {
+            ownerId: targetUid,
+            dateKey: clean.dateKey,
+            meals: clean.meals,
+            notes: clean.notes,
+            gratitude: clean.gratitude,
+            happyMoment: clean.happyMoment,
+            strokes: clean.strokes,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          knownCloudDocsRef.current.add(dateKey);
+        }
+
+        pendingDirtyDatesRef.current.delete(dateKey);
+        if (pendingDirtyDatesRef.current.size === 0) {
+          setSyncStatus('synced');
+        }
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.WRITE, entryPath);
+        }
+        setSyncStatus('offline');
+      }
+    },
+    []
+  );
+
+  const scheduleEntryWrite = useCallback(
+    (dateKey: string) => {
+      const activeUid = uidRef.current;
+      if (!activeUid) return;
+      pendingDirtyDatesRef.current.add(dateKey);
+      const existingTimer = dirtyTimersRef.current.get(dateKey);
+      if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer);
+      }
+      const nextTimer = window.setTimeout(() => {
+        dirtyTimersRef.current.delete(dateKey);
+        void flushEntryToCloud(activeUid, dateKey);
+      }, WRITE_DEBOUNCE_MS);
+      dirtyTimersRef.current.set(dateKey, nextTimer);
+    },
+    [flushEntryToCloud]
+  );
+
+  // On-demand fetch for dates older than the 120-doc live window
+  const loadDateIfNeeded = useCallback(
+    async (dateKey: string) => {
+      const activeUid = uidRef.current;
+      if (!activeUid || !DATE_KEY_PATTERN.test(dateKey)) return;
+      if (
+        knownCloudDocsRef.current.has(dateKey) ||
+        fetchedOlderDatesRef.current.has(dateKey) ||
+        pendingDirtyDatesRef.current.has(dateKey)
+      ) {
+        return;
+      }
+      fetchedOlderDatesRef.current.add(dateKey);
+      const entryPath = `users/${activeUid}/entries/${dateKey}`;
+      try {
+        const snap = await getDoc(doc(db, 'users', activeUid, 'entries', dateKey));
+        if (snap.exists() && !pendingDirtyDatesRef.current.has(dateKey)) {
+          knownCloudDocsRef.current.add(dateKey);
+          setStore((prev) => ({
+            ...prev,
+            entries: {
+              ...prev.entries,
+              [dateKey]: parseFirestoreEntry(
+                dateKey,
+                snap.data() as Record<string, unknown>,
+                prev.defaultMedLabels ?? INITIAL_MED_LABELS
+              ),
+            },
+          }));
+        }
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.GET, entryPath);
+        }
+      }
+    },
+    []
+  );
 
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
@@ -103,8 +592,9 @@ export function useJournalStore() {
           },
         };
       });
+      scheduleEntryWrite(dateKey);
     },
-    []
+    [scheduleEntryWrite]
   );
 
   const toggleMealSource = useCallback(
@@ -131,7 +621,7 @@ export function useJournalStore() {
           ...entry.meals,
           [slot]: {
             ...entry.meals[slot],
-            text,
+            text: text.slice(0, MAX_MEAL_TEXT_LEN),
           },
         },
       }));
@@ -157,24 +647,41 @@ export function useJournalStore() {
 
   const setMedLabel = useCallback(
     (dateKey: string, slot: MealSlotKey, medLabel: string) => {
+      const clampedLabel =
+        medLabel.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS[slot];
+      const snapshotStore = storeRef.current;
+      const prevDefaults = snapshotStore.defaultMedLabels ?? INITIAL_MED_LABELS;
+      const prevSlotDefault = prevDefaults[slot];
+      const nextDefaults: DefaultMedLabels = {
+        ...prevDefaults,
+        [slot]: clampedLabel,
+      };
+
+      const changedKeys: string[] = [dateKey];
+      for (const [k, existing] of Object.entries(snapshotStore.entries)) {
+        if (k !== dateKey && existing.meals[slot].medLabel === prevSlotDefault) {
+          changedKeys.push(k);
+        }
+      }
+
       setStore((prev) => {
-        const prevDefaults = prev.defaultMedLabels ?? INITIAL_MED_LABELS;
-        const prevSlotDefault = prevDefaults[slot];
-        const nextDefaults: DefaultMedLabels = {
-          ...prevDefaults,
-          [slot]: medLabel,
+        const curDefaults = prev.defaultMedLabels ?? INITIAL_MED_LABELS;
+        const curSlotDefault = curDefaults[slot];
+        const updatedDefaults: DefaultMedLabels = {
+          ...curDefaults,
+          [slot]: clampedLabel,
         };
 
         const updatedEntries: Record<string, DailyJournalEntry> = {};
         for (const [k, existing] of Object.entries(prev.entries)) {
-          if (k === dateKey || existing.meals[slot].medLabel === prevSlotDefault) {
+          if (k === dateKey || existing.meals[slot].medLabel === curSlotDefault) {
             updatedEntries[k] = {
               ...existing,
               meals: {
                 ...existing.meals,
                 [slot]: {
                   ...existing.meals[slot],
-                  medLabel,
+                  medLabel: clampedLabel,
                 },
               },
             };
@@ -184,23 +691,30 @@ export function useJournalStore() {
         }
 
         if (!updatedEntries[dateKey]) {
-          const base = createEmptyEntry(dateKey, nextDefaults);
-          updatedEntries[dateKey] = base;
+          updatedEntries[dateKey] = createEmptyEntry(dateKey, updatedDefaults);
         }
 
         return {
           ...prev,
-          defaultMedLabels: nextDefaults,
+          defaultMedLabels: updatedDefaults,
           entries: updatedEntries,
         };
       });
+
+      scheduleSettingsWrite(nextDefaults);
+      for (const k of changedKeys) {
+        scheduleEntryWrite(k);
+      }
     },
-    []
+    [scheduleEntryWrite, scheduleSettingsWrite]
   );
 
   const setNotes = useCallback(
     (dateKey: string, notes: string) => {
-      updateEntry(dateKey, (entry) => ({ ...entry, notes }));
+      updateEntry(dateKey, (entry) => ({
+        ...entry,
+        notes: notes.slice(0, MAX_NOTES_LEN),
+      }));
     },
     [updateEntry]
   );
@@ -215,7 +729,7 @@ export function useJournalStore() {
           string,
           string,
         ];
-        next[index] = value;
+        next[index] = value.slice(0, MAX_GRATITUDE_LEN);
         return { ...entry, gratitude: next };
       });
     },
@@ -224,7 +738,10 @@ export function useJournalStore() {
 
   const setHappyMoment = useCallback(
     (dateKey: string, happyMoment: string) => {
-      updateEntry(dateKey, (entry) => ({ ...entry, happyMoment }));
+      updateEntry(dateKey, (entry) => ({
+        ...entry,
+        happyMoment: happyMoment.slice(0, MAX_HAPPY_LEN),
+      }));
     },
     [updateEntry]
   );
@@ -235,7 +752,7 @@ export function useJournalStore() {
         ...entry,
         strokes: {
           ...entry.strokes,
-          [target]: strokes,
+          [target]: clampStrokes(strokes),
         },
       }));
     },
@@ -252,27 +769,196 @@ export function useJournalStore() {
     [updateEntry]
   );
 
+  const uploadEntriesBatchToCloud = useCallback(
+    async (
+      targetUid: string,
+      entriesToWrite: Record<string, DailyJournalEntry>,
+      medDefaults: DefaultMedLabels
+    ) => {
+      const keys = Object.keys(entriesToWrite).filter((k) => DATE_KEY_PATTERN.test(k));
+      if (keys.length === 0) return;
+
+      setSyncStatus('syncing');
+      try {
+        for (let i = 0; i < keys.length; i += 400) {
+          const chunk = keys.slice(i, i + 400);
+          const existenceEntries = await Promise.all(
+            chunk.map(async (dk) => {
+              if (knownCloudDocsRef.current.has(dk)) {
+                return [dk, true] as const;
+              }
+              const snap = await getDoc(doc(db, 'users', targetUid, 'entries', dk));
+              if (snap.exists()) {
+                knownCloudDocsRef.current.add(dk);
+                return [dk, true] as const;
+              }
+              return [dk, false] as const;
+            })
+          );
+          const existsMap = new Map<string, boolean>(existenceEntries);
+
+          const batch = writeBatch(db);
+          for (const dk of chunk) {
+            const clean = sanitizeEntryForCloud(entriesToWrite[dk], medDefaults);
+            const entryRef = doc(db, 'users', targetUid, 'entries', dk);
+            if (existsMap.get(dk)) {
+              batch.update(entryRef, {
+                meals: clean.meals,
+                notes: clean.notes,
+                gratitude: clean.gratitude,
+                happyMoment: clean.happyMoment,
+                strokes: clean.strokes,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              batch.set(entryRef, {
+                ownerId: targetUid,
+                dateKey: clean.dateKey,
+                meals: clean.meals,
+                notes: clean.notes,
+                gratitude: clean.gratitude,
+                happyMoment: clean.happyMoment,
+                strokes: clean.strokes,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+              knownCloudDocsRef.current.add(dk);
+            }
+          }
+          await batch.commit();
+        }
+        setSyncStatus('synced');
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.WRITE, `users/${targetUid}/entries`);
+        }
+        setSyncStatus('offline');
+      }
+    },
+    []
+  );
+
   const importEntries = useCallback(
-    (
+    async (
       imported: Record<string, DailyJournalEntry>,
       mode: 'merge' | 'replace',
       importedMedLabels?: DefaultMedLabels
     ) => {
+      const activeUid = uidRef.current;
+      const nextMedLabels =
+        importedMedLabels ?? storeRef.current.defaultMedLabels ?? INITIAL_MED_LABELS;
+
+      if (activeUid && mode === 'replace') {
+        try {
+          const snap = await getDocs(collection(db, 'users', activeUid, 'entries'));
+          const docs = snap.docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const batch = writeBatch(db);
+            for (const d of docs.slice(i, i + 400)) {
+              batch.delete(d.ref);
+              knownCloudDocsRef.current.delete(d.id);
+            }
+            await batch.commit();
+          }
+        } catch (err) {
+          if (isPermissionError(err)) {
+            handleFirestoreError(err, OperationType.DELETE, `users/${activeUid}/entries`);
+          }
+        }
+      }
+
       setStore((prev) => ({
-        defaultMedLabels:
-          importedMedLabels ?? prev.defaultMedLabels ?? INITIAL_MED_LABELS,
+        defaultMedLabels: nextMedLabels,
         entries:
           mode === 'replace'
             ? { ...imported }
             : { ...prev.entries, ...imported },
       }));
+
+      if (activeUid) {
+        if (importedMedLabels) {
+          await flushSettingsToCloud(activeUid, importedMedLabels);
+        }
+        await uploadEntriesBatchToCloud(activeUid, imported, nextMedLabels);
+      }
     },
-    []
+    [flushSettingsToCloud, uploadEntriesBatchToCloud]
   );
+
+  const clearAllEntries = useCallback(async () => {
+    clearAllTimers();
+    const activeUid = uidRef.current;
+
+    setStore({
+      entries: {},
+      defaultMedLabels: INITIAL_MED_LABELS,
+    });
+
+    if (activeUid) {
+      setSyncStatus('syncing');
+      try {
+        const snap = await getDocs(collection(db, 'users', activeUid, 'entries'));
+        const docs = snap.docs;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const d of docs.slice(i, i + 400)) {
+            batch.delete(d.ref);
+            knownCloudDocsRef.current.delete(d.id);
+          }
+          await batch.commit();
+        }
+        await flushSettingsToCloud(activeUid, INITIAL_MED_LABELS);
+        setSyncStatus('synced');
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.DELETE, `users/${activeUid}/entries`);
+        }
+        setSyncStatus('offline');
+      }
+    }
+  }, [clearAllTimers, flushSettingsToCloud]);
+
+  const getLocalGuestEntryCount = useCallback(() => {
+    const guest = loadGuestStore();
+    return Object.keys(guest.entries).length;
+  }, []);
+
+  const syncLocalGuestToCloud = useCallback(async (): Promise<number> => {
+    const activeUid = uidRef.current;
+    if (!activeUid) return 0;
+    const guest = loadGuestStore();
+    const keys = Object.keys(guest.entries).filter((k) => DATE_KEY_PATTERN.test(k));
+    if (keys.length === 0) return 0;
+
+    const mergedEntries = {
+      ...guest.entries,
+      ...storeRef.current.entries,
+    };
+    const medDefaults = storeRef.current.defaultMedLabels ?? guest.defaultMedLabels ?? INITIAL_MED_LABELS;
+
+    setStore({
+      entries: mergedEntries,
+      defaultMedLabels: medDefaults,
+    });
+
+    const missingInCloud: Record<string, DailyJournalEntry> = {};
+    for (const k of keys) {
+      if (!storeRef.current.entries[k]) {
+        missingInCloud[k] = guest.entries[k];
+      }
+    }
+    const countToUpload = Object.keys(missingInCloud).length;
+    if (countToUpload > 0) {
+      await uploadEntriesBatchToCloud(activeUid, missingInCloud, medDefaults);
+    }
+    return countToUpload;
+  }, [uploadEntriesBatchToCloud]);
 
   return {
     store,
+    syncStatus,
     getEntry,
+    loadDateIfNeeded,
     toggleMealSource,
     setMealText,
     toggleMedTaken,
@@ -283,5 +969,8 @@ export function useJournalStore() {
     setStrokes,
     clearEntryStrokes,
     importEntries,
+    clearAllEntries,
+    getLocalGuestEntryCount,
+    syncLocalGuestToCloud,
   };
 }

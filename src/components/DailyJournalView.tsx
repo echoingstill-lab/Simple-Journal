@@ -3,11 +3,16 @@ import {
   Calendar,
   CalendarCheck2,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Eraser,
   Highlighter,
   Pen,
+  Pencil,
   PenTool,
+  RefreshCw,
   Trash2,
+  Undo2,
 } from 'lucide-react';
 import {
   DailyJournalEntry,
@@ -22,6 +27,8 @@ import {
   getTodayDateKey,
   getWeekdayFull,
   getWeekdayShort,
+  parseSlashDateInput,
+  shiftDateKey,
 } from '../utils/dateUtils';
 import { AutoResizeTextarea } from './AutoResizeTextarea';
 import { HandwritingCanvas } from './HandwritingCanvas';
@@ -33,6 +40,7 @@ interface DailyJournalViewProps {
   canHandwrite: boolean;
   pencilTool: PencilTool;
   onChangePencilTool: (tool: PencilTool) => void;
+  onSelectDateKey: (dateKey: string) => void;
   onJumpToday: () => void;
   onOpenCalendar: () => void;
   onToggleMealSource: (
@@ -69,6 +77,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   canHandwrite,
   pencilTool,
   onChangePencilTool,
+  onSelectDateKey,
   onJumpToday,
   onOpenCalendar,
   onToggleMealSource,
@@ -83,10 +92,22 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 }) => {
   const [editingMedSlot, setEditingMedSlot] = useState<MealSlotKey | null>(null);
   const [editingMedValue, setEditingMedValue] = useState('');
+  const [dateInput, setDateInput] = useState(() => formatSlashDate(dateKey));
+  const [strokeHistory, setStrokeHistory] = useState<('notes' | 'highlight')[]>([]);
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   useEffect(() => {
     setEditingMedSlot(null);
+    setDateInput(formatSlashDate(dateKey));
+    setStrokeHistory([]);
+    setConfirmingClear(false);
   }, [dateKey]);
+
+  useEffect(() => {
+    if (!confirmingClear) return;
+    const timer = window.setTimeout(() => setConfirmingClear(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [confirmingClear]);
 
   const startEditingMed = (slot: MealSlotKey, currentLabel: string) => {
     setEditingMedSlot(slot);
@@ -99,17 +120,87 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
     setEditingMedSlot(null);
   };
 
+  const commitDateInput = () => {
+    const parsed = parseSlashDateInput(dateInput);
+    if (parsed) {
+      onSelectDateKey(parsed);
+      setDateInput(formatSlashDate(parsed));
+    } else {
+      setDateInput(formatSlashDate(dateKey));
+    }
+  };
+
+  const handleCanvasStrokesChange = (
+    target: 'notes' | 'highlight',
+    nextStrokes: Stroke[]
+  ) => {
+    const prevLen = entry.strokes[target].length;
+    if (nextStrokes.length > prevLen) {
+      setStrokeHistory((prev) => [...prev, target]);
+    }
+    setConfirmingClear(false);
+    onChangeStrokes(target, nextStrokes);
+  };
+
+  const canUndoStroke =
+    entry.strokes.notes.length > 0 || entry.strokes.highlight.length > 0;
+
+  const handleUndoStroke = () => {
+    if (!canUndoStroke) return;
+    let target: 'notes' | 'highlight' | undefined;
+    const nextHistory = [...strokeHistory];
+    while (nextHistory.length > 0) {
+      const candidate = nextHistory.pop()!;
+      if (entry.strokes[candidate].length > 0) {
+        target = candidate;
+        break;
+      }
+    }
+    if (!target) {
+      target = entry.strokes.notes.length > 0 ? 'notes' : 'highlight';
+    }
+    setStrokeHistory(nextHistory);
+    setConfirmingClear(false);
+    onChangeStrokes(target, entry.strokes[target].slice(0, -1));
+  };
+
+  const handleClearClick = () => {
+    if (!canUndoStroke) return;
+    if (!confirmingClear) {
+      setConfirmingClear(true);
+      return;
+    }
+    setStrokeHistory([]);
+    setConfirmingClear(false);
+    onClearCanvases();
+  };
+
   const isPencil = canHandwrite && inputMode === 'pencil';
   const slashDate = formatSlashDate(dateKey);
   const weekdayFull = getWeekdayFull(dateKey);
   const weekdayShort = getWeekdayShort(dateKey);
   const isToday = dateKey === getTodayDateKey();
+  const loggedMealsCount = MEAL_ROWS.filter(
+    (r) =>
+      Boolean(entry.meals[r.key].text.trim()) ||
+      entry.meals[r.key].source !== null
+  ).length;
 
   return (
     <>
       {/* Date Quick Bar — Desktop / iPad */}
       <div className="hidden md:flex flex-wrap items-center justify-between gap-gutter-md">
-        <div className="flex items-center gap-gutter-sm">
+        <div className="flex items-center gap-gutter-xs">
+          <button
+            type="button"
+            onClick={() => onSelectDateKey(shiftDateKey(dateKey, -1))}
+            aria-label="Previous day"
+            title="Previous day"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
           <div className="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-sm whitespace-nowrap">
             <span className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
               {slashDate}
@@ -122,8 +213,18 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </span>
           </div>
 
+          <button
+            type="button"
+            onClick={() => onSelectDateKey(shiftDateKey(dateKey, 1))}
+            aria-label="Next day"
+            title="Next day"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+          >
+            <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
           <span
-            className={`px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${
+            className={`ml-1 px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${
               isToday
                 ? 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container'
                 : 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -167,11 +268,27 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
       {/* Date Bar — Mobile */}
       <div className="flex md:hidden items-center justify-between gap-gutter-xs">
-        <div className="flex items-center gap-gutter-xs min-w-0">
-          <span className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
+        <div className="flex items-center gap-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => onSelectDateKey(shiftDateKey(dateKey, -1))}
+            aria-label="Previous day"
+            className="w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <span className="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface whitespace-nowrap px-0.5">
             {slashDate}
           </span>
-          <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => onSelectDateKey(shiftDateKey(dateKey, 1))}
+            aria-label="Next day"
+            className="w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+          >
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap ml-0.5">
             {weekdayShort}
           </span>
           {isToday && (
@@ -215,10 +332,20 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 </span>
                 <input
                   type="text"
-                  readOnly
-                  value={slashDate}
+                  value={dateInput}
+                  onChange={(e) => setDateInput(e.target.value)}
+                  onBlur={commitDateInput}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    } else if (e.key === 'Escape') {
+                      setDateInput(slashDate);
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  title="Type YYYY / MM / DD and press Enter to jump"
                   aria-label="Date"
-                  className="w-32 lg:w-36 min-w-0 bg-transparent border-0 border-b border-light-outline-variant dark:border-dark-outline-variant px-0 py-0 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface focus:ring-0"
+                  className="w-32 lg:w-36 min-w-0 bg-transparent border-0 border-b border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary px-0 py-0 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface focus:ring-0 transition-colors"
                 />
               </div>
               <div className="flex items-baseline gap-gutter-sm min-w-0">
@@ -240,20 +367,39 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
               {/* Table Header */}
               <div className="grid grid-cols-12 border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
                 <div className="col-span-2" />
-                <div className="col-span-7 pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-baseline gap-1.5 min-w-0">
-                  <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    MEALS
-                  </span>
-                  <span className="hidden sm:inline font-body text-[11px] text-light-tertiary dark:text-dark-tertiary truncate">
-                    * Required
+                <div className="col-span-7 pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
+                      MEALS
+                    </span>
+                    <span
+                      title="Required"
+                      aria-label="Required"
+                      className="inline-flex items-center text-light-tertiary dark:text-dark-tertiary shrink-0"
+                    >
+                      <Pencil className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <span
+                    className={`font-mono text-mono-sm tabular-nums whitespace-nowrap ${
+                      loggedMealsCount === 3
+                        ? 'text-light-secondary dark:text-dark-secondary'
+                        : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                    }`}
+                  >
+                    {loggedMealsCount}/3
                   </span>
                 </div>
-                <div className="col-span-3 pl-gutter-xs md:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-baseline gap-1 min-w-0">
+                <div className="col-span-3 pl-gutter-xs md:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-1 min-w-0">
                   <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
                     MEDS
                   </span>
-                  <span className="hidden lg:inline font-body text-[11px] text-light-outline dark:text-dark-outline truncate">
-                    Synced
+                  <span
+                    title="Synced across days"
+                    aria-label="Synced"
+                    className="inline-flex items-center text-light-outline dark:text-dark-outline shrink-0"
+                  >
+                    <RefreshCw className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
                   </span>
                 </div>
               </div>
@@ -381,7 +527,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   active={isPencil}
                   tool={pencilTool}
                   strokes={entry.strokes.notes}
-                  onChangeStrokes={(s) => onChangeStrokes('notes', s)}
+                  onChangeStrokes={(s) => handleCanvasStrokesChange('notes', s)}
                   ariaLabel="Handwriting layer for What I Did Today"
                 />
               </div>
@@ -458,7 +604,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   active={isPencil}
                   tool={pencilTool}
                   strokes={entry.strokes.highlight}
-                  onChangeStrokes={(s) => onChangeStrokes('highlight', s)}
+                  onChangeStrokes={(s) => handleCanvasStrokesChange('highlight', s)}
                   ariaLabel="Handwriting layer for One Happy Moment"
                 />
               </div>
@@ -467,12 +613,12 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
         </article>
       </section>
 
-      {/* Floating Apple Pencil Dock */}
+      {/* Floating Pencil Dock */}
       {isPencil && (
         <div
           role="toolbar"
-          aria-label="Apple Pencil Tools"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
+          aria-label="Pencil Tools"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-xs md:gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
         >
           <button
             type="button"
@@ -520,11 +666,35 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
           <button
             type="button"
-            onClick={onClearCanvases}
-            className="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors whitespace-nowrap shrink-0"
+            onClick={handleUndoStroke}
+            disabled={!canUndoStroke}
+            title="Undo last stroke"
+            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+              canUndoStroke
+                ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest'
+                : 'text-light-outline/50 dark:text-dark-outline/50 cursor-not-allowed'
+            }`}
+          >
+            <Undo2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className="font-label text-label-sm">Undo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleClearClick}
+            disabled={!canUndoStroke}
+            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+              !canUndoStroke
+                ? 'text-light-outline/50 dark:text-dark-outline/50 cursor-not-allowed'
+                : confirmingClear
+                  ? 'bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error'
+                  : 'text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container'
+            }`}
           >
             <Trash2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="font-label text-label-sm">Clear</span>
+            <span className="font-label text-label-sm">
+              {confirmingClear ? 'Tap to Clear' : 'Clear'}
+            </span>
           </button>
         </div>
       )}

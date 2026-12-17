@@ -4,18 +4,24 @@ import { DailyJournalView } from './components/DailyJournalView';
 import { DataBackupModal } from './components/DataBackupModal';
 import { GuideModal } from './components/GuideModal';
 import { Header } from './components/Header';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { useAuth } from './hooks/useAuth';
 import { useJournalStore } from './hooks/useJournalStore';
 import { useTheme } from './hooks/useTheme';
 import { AppView, InputMode, PencilTool } from './types/journal';
 import { getTodayDateKey } from './utils/dateUtils';
 
-const TABLET_MEDIA_QUERY = '(min-width: 768px) and (max-width: 1279px)';
+const HANDWRITE_MEDIA_QUERY = '(min-width: 768px)';
 
 export default function App() {
   const { themeMode, setThemeMode } = useTheme();
+  const { user, authReady, authBusy, authError, signInWithGoogle, signOutUser } =
+    useAuth();
   const {
     store,
+    syncStatus,
     getEntry,
+    loadDateIfNeeded,
     toggleMealSource,
     setMealText,
     toggleMedTaken,
@@ -26,16 +32,19 @@ export default function App() {
     setStrokes,
     clearEntryStrokes,
     importEntries,
-  } = useJournalStore();
+    clearAllEntries,
+    getLocalGuestEntryCount,
+    syncLocalGuestToCloud,
+  } = useJournalStore(user, authReady);
 
-  const [isTabletViewport, setIsTabletViewport] = useState<boolean>(() => {
+  const [canHandwriteViewport, setCanHandwriteViewport] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.matchMedia(TABLET_MEDIA_QUERY).matches;
+    return window.matchMedia(HANDWRITE_MEDIA_QUERY).matches;
   });
 
   useEffect(() => {
-    const mq = window.matchMedia(TABLET_MEDIA_QUERY);
-    const update = () => setIsTabletViewport(mq.matches);
+    const mq = window.matchMedia(HANDWRITE_MEDIA_QUERY);
+    const update = () => setCanHandwriteViewport(mq.matches);
     update();
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
@@ -51,12 +60,24 @@ export default function App() {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   useEffect(() => {
-    if (!isTabletViewport && inputMode === 'pencil') {
+    if (!canHandwriteViewport && inputMode === 'pencil') {
       setInputMode('type');
     }
-  }, [isTabletViewport, inputMode]);
+  }, [canHandwriteViewport, inputMode]);
 
-  const effectiveInputMode: InputMode = isTabletViewport ? inputMode : 'type';
+  useEffect(() => {
+    if (authReady && user) {
+      void loadDateIfNeeded(activeDateKey);
+    }
+  }, [authReady, user, activeDateKey, loadDateIfNeeded]);
+
+  useEffect(() => {
+    if (authReady && user && activeView === 'calendar') {
+      void loadDateIfNeeded(calendarSelectedDateKey);
+    }
+  }, [authReady, user, activeView, calendarSelectedDateKey, loadDateIfNeeded]);
+
+  const effectiveInputMode: InputMode = canHandwriteViewport ? inputMode : 'type';
   const activeEntry = getEntry(activeDateKey);
 
   const handleOpenDayInJournal = (dateKey: string) => {
@@ -79,11 +100,14 @@ export default function App() {
         onChangeView={handleChangeView}
         inputMode={effectiveInputMode}
         onChangeInputMode={setInputMode}
-        canHandwrite={isTabletViewport}
+        canHandwrite={canHandwriteViewport}
         themeMode={themeMode}
         onChangeThemeMode={setThemeMode}
         onOpenBackup={() => setIsBackupOpen(true)}
         onOpenGuide={() => setIsGuideOpen(true)}
+        user={user}
+        syncStatus={syncStatus}
+        onSignIn={() => void signInWithGoogle()}
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto flex flex-col gap-gutter-md px-gutter-md py-gutter-md md:px-gutter-lg md:py-gutter-md">
@@ -99,9 +123,10 @@ export default function App() {
             dateKey={activeDateKey}
             entry={activeEntry}
             inputMode={effectiveInputMode}
-            canHandwrite={isTabletViewport}
+            canHandwrite={canHandwriteViewport}
             pencilTool={pencilTool}
             onChangePencilTool={setPencilTool}
+            onSelectDateKey={setActiveDateKey}
             onJumpToday={() => setActiveDateKey(getTodayDateKey())}
             onOpenCalendar={() => handleChangeView('calendar')}
             onToggleMealSource={(slot, source) =>
@@ -127,11 +152,22 @@ export default function App() {
         )}
       </main>
 
+      <OfflineIndicator />
+
       <DataBackupModal
         open={isBackupOpen}
         store={store}
+        user={user}
+        authBusy={authBusy}
+        authError={authError}
+        syncStatus={syncStatus}
+        localGuestEntryCount={getLocalGuestEntryCount()}
         onClose={() => setIsBackupOpen(false)}
+        onSignIn={() => void signInWithGoogle()}
+        onSignOut={() => void signOutUser()}
+        onSyncLocalToCloud={syncLocalGuestToCloud}
         onImportEntries={importEntries}
+        onClearAllEntries={clearAllEntries}
       />
 
       <GuideModal
