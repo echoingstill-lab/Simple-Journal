@@ -1,0 +1,141 @@
+import React, { useEffect } from 'react';
+import {
+  CalendarDays,
+  Database,
+  PenTool,
+  Pill,
+  Utensils,
+  X,
+} from 'lucide-react';
+
+interface GuideModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+const GUIDE_ITEMS = [
+  {
+    icon: CalendarDays,
+    title: '1. Today by Default · Past Dates via Calendar',
+    titleCn: '每日默认今日，补写过往进日历',
+    description:
+      'Daily mode automatically opens and fills in today’s date. To view or write entries for past dates, switch to Calendar, pick the day, and tap Open Day.',
+  },
+  {
+    icon: Utensils,
+    title: '2. Daily Meals (Required)',
+    titleCn: '三餐默认需要记录',
+    description:
+      'AM, NOON, and PM meal rows are required daily fields. Choose a source tag (Home, Takeout, or Out) and write down what you had.',
+  },
+  {
+    icon: Pill,
+    title: '3. Medications Auto-Sync Across Days',
+    titleCn: '药品名称自动默认同步',
+    description:
+      'Tap any medication label in the MEDS column to rename it. Your updated medication name automatically syncs as the default for new and upcoming days.',
+  },
+  {
+    icon: PenTool,
+    title: '4. Tablet Pencil Mode',
+    titleCn: '平板端支持点阵手写',
+    description:
+      'On tablet viewports, use the Type | Pencil toggle in the top bar to handwrite or highlight directly on the dot-grid note areas.',
+  },
+  {
+    icon: Database,
+    title: '5. Auto-Save & JSON Backup',
+    titleCn: '实时自动保存与备份迁移',
+    description:
+      'Every edit saves automatically in this browser. Open Backup in the top bar to export a JSON file or import/merge records across your iOS and desktop devices.',
+  },
+];
+
+export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center p-gutter-md bg-light-on-surface/35 dark:bg-black/55"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guide-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <header className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
+          <div>
+            <h2
+              id="guide-modal-title"
+              className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"
+            >
+              Aurora Quick Guide · 基础教程
+            </h2>
+            <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+              How daily journaling, meals, and medication sync work
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close guide dialog"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors shrink-0"
+          >
+            <X className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="flex flex-col gap-gutter-sm">
+          {GUIDE_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <section
+                key={item.title}
+                className="rounded-md bg-light-surface-container/60 dark:bg-dark-surface-container-high/70 border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm md:p-gutter-md flex items-start gap-gutter-sm"
+              >
+                <div className="w-8 h-8 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0 mt-0.5">
+                  <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                </div>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <h3 className="font-title text-sm font-semibold text-light-on-surface dark:text-dark-on-surface">
+                    {item.title}
+                  </h3>
+                  <p className="font-label text-label-sm text-light-secondary dark:text-dark-secondary">
+                    {item.titleCn}
+                  </p>
+                  <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed mt-0.5">
+                    {item.description}
+                  </p>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
+        <footer className="flex justify-end pt-gutter-xs">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-gutter-lg py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity"
+          >
+            Got it
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+};

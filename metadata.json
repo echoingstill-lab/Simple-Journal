@@ -1,0 +1,8 @@
+{
+  "name": "Aurora",
+  "description": "A tactile daily journal, meals and medication tracker, gratitude log, handwriting sketchpad, and calendar overview.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

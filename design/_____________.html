@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Journal (Mobile) — Aurora</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c80d746cb55ba77e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#6E5C35',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EBD3A2',
+        'light-on-primary-container': '#6C5A33',
+        'light-secondary': '#54615F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D7E6E2',
+        'light-on-secondary-container': '#5A6765',
+        'light-tertiary': '#595C79',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D1D3F5',
+        'light-on-tertiary-container': '#575A77',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F2',
+        'light-on-background': '#201B12',
+        'light-surface': '#FFF8F2',
+        'light-surface-dim': '#E3D9CA',
+        'light-surface-bright': '#FFF8F2',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FDF2E3',
+        'light-surface-container': '#F7ECDD',
+        'light-surface-container-high': '#F1E7D7',
+        'light-surface-container-highest': '#ECE1D2',
+        'light-on-surface': '#201B12',
+        'light-surface-variant': '#EBE1D2',
+        'light-on-surface-variant': '#4C463B',
+        'light-outline': '#7D766A',
+        'light-outline-variant': '#CFC5B7',
+        'light-inverse-surface': '#353026',
+        'light-inverse-on-surface': '#FAEFE0',
+        'light-inverse-primary': '#DBC494',
+        'dark-primary': '#FFF0D7',
+        'dark-on-primary': '#3C2E0B',
+        'dark-primary-container': '#EBD3A2',
+        'dark-on-primary-container': '#6C5A33',
+        'dark-secondary': '#BBC9C6',
+        'dark-on-secondary': '#263331',
+        'dark-secondary-container': '#3C4947',
+        'dark-on-secondary-container': '#AAB8B5',
+        'dark-tertiary': '#F2F0FF',
+        'dark-on-tertiary': '#2B2E49',
+        'dark-tertiary-container': '#D1D3F5',
+        'dark-on-tertiary-container': '#575A77',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#17130A',
+        'dark-on-background': '#ECE1D2',
+        'dark-surface': '#17130A',
+        'dark-surface-dim': '#17130A',
+        'dark-surface-bright': '#3E382E',
+        'dark-surface-container-lowest': '#120E06',
+        'dark-surface-container-low': '#201B12',
+        'dark-surface-container': '#241F16',
+        'dark-surface-container-high': '#2E291F',
+        'dark-surface-container-highest': '#3A342A',
+        'dark-on-surface': '#ECE1D2',
+        'dark-surface-variant': '#4C463B',
+        'dark-on-surface-variant': '#CFC5B7',
+        'dark-outline': '#989083',
+        'dark-outline-variant': '#4C463B',
+        'dark-inverse-surface': '#ECE1D2',
+        'dark-inverse-on-surface': '#353026',
+        'dark-inverse-primary': '#6E5C35',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Baskervville"', 'sans-serif'],
+        'headline': ['"Baskervville"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.6px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Baskervville:ital@0;1&amp;family=Raleway:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .paper-dot-grid {
+      background-image: radial-gradient(circle, rgba(125, 118, 106, 0.25) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .dark .paper-dot-grid {
+      background-image: radial-gradient(circle, rgba(207, 197, 183, 0.16) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    canvas.handwriting-layer { touch-action: none; }
+  </style>
+</head>
+<body class="bg-light-surface-container-low dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body transition-colors duration-surface-enter">
+  <div class="min-h-screen flex flex-col">
+    <!-- Mobile Compact Top Header -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-low/95 dark:bg-dark-surface/95 border-b border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Aurora logo" class="w-7 h-7 text-light-on-surface dark:text-dark-on-surface shrink-0">
+            <path d="M3 27L10.5 23L16.5 25L23 21.5L29 27" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M8.0 24.0L6.6 23.1C7.1 20.6 7.3 18.0 8.2 16.0C8.8 14.3 10.0 13.4 11.4 13.6C12.4 13.8 13.1 14.6 13.1 15.6L15.0 14.6L13.4 16.5C14.1 18.7 13.9 21.7 12.2 23.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M8.0 24.0L6.6 23.1C7.1 20.6 7.3 18.0 8.2 16.0C8.8 14.3 10.0 13.4 11.4 13.6C12.4 13.8 13.1 14.6 13.1 15.6L15.0 14.6L13.4 16.5C11.9 16.7 10.7 19.1 10.8 23.1L8.0 24.0Z" fill="currentColor"></path>
+            <path d="M25.0 3.8A4.4 4.4 0 1 0 28.0 10.6A3.7 3.7 0 1 1 25.0 3.8Z" fill="currentColor"></path>
+          </svg>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Aurora</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs">
+          <a href="../calendar-overview-mobile/CalendarOverviewMobile.html" aria-label="Calendar Overview" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Calendar</span>
+          </a>
+
+          <!-- Compact Theme Switcher -->
+          <div role="group" aria-label="Appearance" class="inline-flex items-center gap-1 p-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <button type="button" id="theme-auto" onclick="setThemeMode(&#39;auto&#39;)" aria-label="Auto" class="theme-btn w-7 h-7 rounded-full flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container-highest text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">brightness_auto</span>
+            </button>
+            <button type="button" id="theme-light" onclick="setThemeMode(&#39;light&#39;)" aria-label="Light mode" class="theme-btn w-7 h-7 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+            </button>
+            <button type="button" id="theme-dark" onclick="setThemeMode(&#39;dark&#39;)" aria-label="Dark mode" class="theme-btn w-7 h-7 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Tabs + Input Mode Row -->
+      <div class="flex items-center justify-between gap-gutter-xs">
+        <div role="tablist" aria-label="Journal Mode Tabs" class="inline-flex items-center gap-1 p-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+          <button role="tab" aria-selected="true" class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Daily</span>
+          </button>
+          <button role="tab" aria-selected="false" class="px-gutter-sm py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Weekly</span>
+          </button>
+          <button role="tab" aria-selected="false" aria-label="More modes" class="px-gutter-sm py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">+</span>
+          </button>
+        </div>
+
+        <button type="button" id="mobile-pencil-btn" onclick="toggleMobilePencil()" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">stylus_note</span>
+          <span id="mobile-pencil-label" data-design-text-token="label-sm" class="font-label text-label-sm">Pencil</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Single-Column Stacked Journal Sheet -->
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+      <!-- Date Bar -->
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="shiftDate(-1)" aria-label="Previous day" class="w-8 h-8 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+        </button>
+        <div class="flex items-center gap-gutter-sm">
+          <span id="mobile-date" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">2026 / 12 / 16</span>
+          <span id="mobile-weekday" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">WED</span>
+        </div>
+        <button type="button" onclick="shiftDate(1)" aria-label="Next day" class="w-8 h-8 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <!-- Paper Sheet Container -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-lg">
+        <!-- MEALS & MEDS -->
+        <div class="border-t border-b border-light-outline dark:border-dark-outline">
+          <div class="grid grid-cols-12 border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
+            <div class="col-span-2"></div>
+            <div class="col-span-8 pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">MEALS</span>
+            </div>
+            <div class="col-span-2 pl-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant text-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">MEDS</span>
+            </div>
+          </div>
+
+          <!-- AM -->
+          <div class="grid grid-cols-12 border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-sm items-start">
+            <div class="col-span-2 pt-1"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">AM</span></div>
+            <div class="col-span-8 pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">Home</button>
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Takeout</button>
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Out</button>
+              </div>
+              <input type="text" value="Pour-over coffee + whole wheat toast" aria-label="Breakfast" class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0" placeholder="Log breakfast...">
+            </div>
+            <div class="col-span-2 pl-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex justify-center pt-1">
+              <button type="button" onclick="toggleMedCheck(this)" aria-pressed="true" aria-label="AM Meds" class="w-5 h-5 rounded-full border border-light-outline dark:border-dark-outline bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- NOON -->
+          <div class="grid grid-cols-12 border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-sm items-start">
+            <div class="col-span-2 pt-1"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">NOON</span></div>
+            <div class="col-span-8 pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Home</button>
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">Takeout</button>
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Out</button>
+              </div>
+              <input type="text" value="Teriyaki chicken soba" aria-label="Lunch" class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0" placeholder="Log lunch...">
+            </div>
+            <div class="col-span-2 pl-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex justify-center pt-1">
+              <button type="button" onclick="toggleMedCheck(this)" aria-pressed="true" aria-label="NOON Meds" class="w-5 h-5 rounded-full border border-light-outline dark:border-dark-outline bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PM -->
+          <div class="grid grid-cols-12 py-gutter-sm items-start">
+            <div class="col-span-2 pt-1"><span data-design-text-token="mono-sm" class="font-mono text-mono-sm">PM</span></div>
+            <div class="col-span-8 pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Home</button>
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Takeout</button>
+                <button type="button" onclick="toggleMealPill(this)" class="meal-pill px-2 py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Out</button>
+              </div>
+              <input type="text" value aria-label="Dinner" class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0" placeholder="Log dinner...">
+            </div>
+            <div class="col-span-2 pl-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex justify-center pt-1">
+              <button type="button" onclick="toggleMedCheck(this)" aria-pressed="false" aria-label="PM Meds" class="w-5 h-5 rounded-full border border-light-outline dark:border-dark-outline text-transparent flex items-center justify-center">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- * What I Did Today -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-baseline justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">* What I Did Today</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">NOTES</span>
+          </div>
+          <div class="relative min-h-[220px] paper-dot-grid rounded-md p-gutter-xs">
+            <textarea aria-label="What I Did Today" class="w-full min-h-[204px] bg-transparent border-0 resize-none p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0 leading-relaxed">1. Refined Aurora journal app layout with calendar overview and extensible mode tabs.
+2. Read Chapter 4 of &#34;Designing Design&#34; in the afternoon sun and jotted down layout notes.
+3. Planning tomato beef stew for dinner.</textarea>
+            <canvas id="mobile-canvas-notes" class="handwriting-layer hidden absolute inset-0 w-full h-full rounded-md"></canvas>
+          </div>
+        </div>
+
+        <!-- * Gratitude Journal (01-05) -->
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-baseline justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">* Gratitude Journal</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">01-05</span>
+          </div>
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-baseline gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">01</span>
+              <input type="text" value="Warm morning sunlight streaming across my desk" aria-label="Gratitude 01" class="w-full bg-transparent border-0 p-0 font-body text-body-md focus:ring-0">
+            </div>
+            <div class="flex items-baseline gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">02</span>
+              <input type="text" value="A colleague surprised me with a hot Americano" aria-label="Gratitude 02" class="w-full bg-transparent border-0 p-0 font-body text-body-md focus:ring-0">
+            </div>
+            <div class="flex items-baseline gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">03</span>
+              <input type="text" value="Solved the two-day layout puzzle cleanly" aria-label="Gratitude 03" class="w-full bg-transparent border-0 p-0 font-body text-body-md focus:ring-0">
+            </div>
+            <div class="flex items-baseline gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">04</span>
+              <input type="text" value placeholder="Add a 4th thing you&#39;re grateful for..." aria-label="Gratitude 04" class="w-full bg-transparent border-0 p-0 font-body text-body-md placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0">
+            </div>
+            <div class="flex items-baseline gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">05</span>
+              <input type="text" value placeholder="Add a 5th thing you&#39;re grateful for..." aria-label="Gratitude 05" class="w-full bg-transparent border-0 p-0 font-body text-body-md placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0">
+            </div>
+          </div>
+        </div>
+
+        <!-- * One Happy Moment -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-baseline justify-between border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">* One Happy Moment</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">HIGHLIGHT</span>
+          </div>
+          <div class="relative min-h-[180px] paper-dot-grid rounded-md p-gutter-xs">
+            <textarea aria-label="One Happy Moment" class="w-full min-h-[164px] bg-transparent border-0 resize-none p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0 leading-relaxed">Met the neighborhood orange cat sunbathing downstairs—gave it chin scratches and heard the sweetest purr.</textarea>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    let currentThemeMode = 'auto';
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', currentThemeMode === 'dark' || (currentThemeMode === 'auto' && mediaQuery.matches));
+    }
+    function setThemeMode(mode) {
+      currentThemeMode = mode;
+      try { localStorage.setItem('papernote-theme', mode); } catch (e) {}
+      applyTheme();
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.remove('bg-light-surface-container-lowest', 'dark:bg-dark-surface-container-highest', 'text-light-on-surface', 'dark:text-dark-on-surface', 'border', 'border-light-outline-variant', 'dark:border-dark-outline-variant');
+        btn.classList.add('text-light-on-surface-variant', 'dark:text-dark-on-surface-variant');
+      });
+      const active = document.getElementById('theme-' + mode);
+      if (active) {
+        active.classList.remove('text-light-on-surface-variant', 'dark:text-dark-on-surface-variant');
+        active.classList.add('bg-light-surface-container-lowest', 'dark:bg-dark-surface-container-highest', 'text-light-on-surface', 'dark:text-dark-on-surface', 'border', 'border-light-outline-variant', 'dark:border-dark-outline-variant');
+      }
+    }
+    mediaQuery.addEventListener('change', () => { if (currentThemeMode === 'auto') applyTheme(); });
+    try {
+      const saved = localStorage.getItem('papernote-theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'auto') setThemeMode(saved);
+      else applyTheme();
+    } catch (e) { applyTheme(); }
+
+    function toggleMealPill(btn) {
+      const active = btn.classList.contains('bg-light-secondary-container');
+      btn.classList.toggle('bg-light-secondary-container', !active);
+      btn.classList.toggle('dark:bg-dark-secondary-container', !active);
+      btn.classList.toggle('text-light-on-secondary-container', !active);
+      btn.classList.toggle('dark:text-dark-on-secondary-container', !active);
+      btn.classList.toggle('text-light-on-surface-variant', active);
+      btn.classList.toggle('dark:text-dark-on-surface-variant', active);
+    }
+
+    function toggleMedCheck(btn) {
+      const checked = btn.getAttribute('aria-pressed') === 'true';
+      btn.setAttribute('aria-pressed', checked ? 'false' : 'true');
+      btn.classList.toggle('bg-light-secondary', !checked);
+      btn.classList.toggle('dark:bg-dark-secondary', !checked);
+      btn.classList.toggle('text-light-on-secondary', !checked);
+      btn.classList.toggle('dark:text-dark-on-secondary', !checked);
+      btn.classList.toggle('text-transparent', checked);
+    }
+
+    let activeDate = new Date(2026, 11, 16);
+    const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    function shiftDate(delta) {
+      activeDate.setDate(activeDate.getDate() + delta);
+      const y = activeDate.getFullYear();
+      const m = String(activeDate.getMonth() + 1).padStart(2, '0');
+      const d = String(activeDate.getDate()).padStart(2, '0');
+      document.getElementById('mobile-date').textContent = `${y} / ${m} / ${d}`;
+      document.getElementById('mobile-weekday').textContent = weekdays[activeDate.getDay()];
+    }
+
+    let mobilePencil = false;
+    function toggleMobilePencil() {
+      mobilePencil = !mobilePencil;
+      const btn = document.getElementById('mobile-pencil-btn');
+      const lbl = document.getElementById('mobile-pencil-label');
+      const canvas = document.getElementById('mobile-canvas-notes');
+      canvas.classList.toggle('hidden', !mobilePencil);
+      lbl.textContent = mobilePencil ? 'Done' : 'Pencil';
+      btn.classList.toggle('bg-light-primary', mobilePencil);
+      btn.classList.toggle('dark:bg-dark-primary', mobilePencil);
+      btn.classList.toggle('text-light-on-primary', mobilePencil);
+      btn.classList.toggle('dark:text-dark-on-primary', mobilePencil);
+    }
+  </script>
+
+
+</body></html>
