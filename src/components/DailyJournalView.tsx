@@ -321,11 +321,11 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
       {/* Combined Two-Column Daily Journal Spread (Landscape / Desktop) & Stacked Sheet (Mobile) */}
       <section className="flex-1 flex flex-col">
-        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md md:p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
+        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm sm:p-gutter-md lg:p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
           {/* Left Column (6 cols): DATE, WEEKDAY, MEALS & MEDS + * What I Did Today */}
-          <div className="md:col-span-6 min-w-0 flex flex-col gap-gutter-lg">
+          <div className="md:col-span-6 min-w-0 flex flex-col gap-gutter-md lg:gap-gutter-lg">
             {/* DATE / WEEKDAY Header (Desktop / iPad Spread) */}
-            <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs">
+            <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs shrink-0">
               <div className="flex items-baseline gap-gutter-sm min-w-0">
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
                   DATE
@@ -357,17 +357,17 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   readOnly
                   value={weekdayFull}
                   aria-label="Weekday"
-                  className="w-24 lg:w-28 min-w-0 text-right bg-transparent border-0 border-b border-light-outline-variant dark:border-dark-outline-variant px-0 py-0 font-mono text-mono-sm uppercase text-light-on-surface dark:text-dark-on-surface focus:ring-0"
+                  className="w-28 lg:w-32 min-w-0 text-right bg-transparent border-0 border-b border-light-outline-variant dark:border-dark-outline-variant px-0 py-0 font-mono text-mono-sm uppercase text-light-on-surface dark:text-dark-on-surface focus:ring-0"
                 />
               </div>
             </header>
 
             {/* MEALS & MEDS Table */}
-            <div className="flex-1 border-t border-b border-light-outline dark:border-dark-outline flex flex-col justify-between">
+            <div className="shrink-0 border-t border-b border-light-outline dark:border-dark-outline flex flex-col">
               {/* Table Header */}
-              <div className="grid grid-cols-12 border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
-                <div className="col-span-2" />
-                <div className="col-span-7 pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1.5 min-w-0">
+              <div className="grid grid-cols-[42px_minmax(0,1.2fr)_minmax(114px,0.95fr)] sm:grid-cols-[46px_minmax(0,1.25fr)_minmax(128px,0.95fr)] md:grid-cols-[46px_minmax(0,1.2fr)_minmax(126px,0.95fr)] lg:grid-cols-[54px_minmax(0,1.3fr)_minmax(160px,1fr)] border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
+                <div />
+                <div className="pl-gutter-xs sm:pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1.5 min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
                       MEALS
@@ -390,7 +390,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                     {loggedMealsCount}/3
                   </span>
                 </div>
-                <div className="col-span-3 pl-gutter-xs md:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-1 min-w-0">
+                <div className="pl-gutter-xs sm:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-1 min-w-0">
                   <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
                     MEDS
                   </span>
@@ -410,19 +410,19 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 return (
                   <div
                     key={row.key}
-                    className={`flex-1 grid grid-cols-12 ${
+                    className={`grid grid-cols-[42px_minmax(0,1.2fr)_minmax(114px,0.95fr)] sm:grid-cols-[46px_minmax(0,1.25fr)_minmax(128px,0.95fr)] md:grid-cols-[46px_minmax(0,1.2fr)_minmax(126px,0.95fr)] lg:grid-cols-[54px_minmax(0,1.3fr)_minmax(160px,1fr)] ${
                       !isLast
                         ? 'border-b border-light-outline-variant dark:border-dark-outline-variant'
                         : ''
-                    } py-gutter-sm md:py-gutter-md items-start md:items-center`}
+                    } py-gutter-sm lg:py-gutter-md items-start`}
                   >
-                    <div className="col-span-2 pt-1 md:pt-0 pr-1 min-w-0">
+                    <div className="pt-0.5 pr-1 min-w-0">
                       <span className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">
                         {row.label}
                       </span>
                     </div>
 
-                    <div className="col-span-7 pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs md:gap-gutter-sm min-w-0">
+                    <div className="pl-gutter-xs sm:pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs md:gap-gutter-sm min-w-0">
                       <div className="flex flex-wrap items-center gap-1 md:gap-gutter-xs">
                         {MEAL_SOURCES.map((src) => {
                           const active = slot.source === src;
@@ -448,35 +448,39 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         onChange={(e) => onChangeMealText(row.key, e.target.value)}
                         aria-label={row.ariaLabel}
                         placeholder={row.placeholder}
-                        className="w-full bg-transparent border-0 p-0 font-body text-body-md md:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words"
+                        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
                       />
                     </div>
 
-                    <div className="col-span-3 pl-gutter-xs md:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1 pt-1 md:pt-0 min-w-0">
+                    <div className="pl-gutter-xs sm:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-start justify-between gap-1.5 min-w-0">
                       {editingMedSlot === row.key ? (
-                        <input
-                          type="text"
+                        <AutoResizeTextarea
                           value={editingMedValue}
+                          maxLength={80}
                           autoFocus
-                          onFocus={(e) => e.currentTarget.select()}
+                          onFocus={(e) => {
+                            const len = e.currentTarget.value.length;
+                            e.currentTarget.setSelectionRange(0, len);
+                          }}
                           onChange={(e) => setEditingMedValue(e.target.value)}
                           onBlur={() => commitEditingMed(row.key, slot.medLabel)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
                               commitEditingMed(row.key, slot.medLabel);
                             } else if (e.key === 'Escape') {
                               setEditingMedSlot(null);
                             }
                           }}
                           aria-label={`Edit ${row.label} medication name`}
-                          className="w-full min-w-0 bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-xs lg:text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-0"
+                          className="flex-1 min-w-0 w-full bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-body-md leading-snug text-light-on-surface dark:text-dark-on-surface focus:ring-0 break-words [overflow-wrap:anywhere]"
                         />
                       ) : (
                         <button
                           type="button"
                           onClick={() => startEditingMed(row.key, slot.medLabel)}
                           title="Click to edit medication name"
-                          className="min-w-0 text-left font-body text-xs lg:text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 truncate transition-colors"
+                          className="flex-1 min-w-0 text-left font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors"
                         >
                           {slot.medLabel}
                         </button>
@@ -486,7 +490,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         onClick={() => onToggleMedTaken(row.key)}
                         aria-pressed={slot.medTaken}
                         aria-label={`${row.label} Meds (${slot.medLabel})`}
-                        className={`w-5 h-5 rounded-full border border-light-outline dark:border-dark-outline flex items-center justify-center transition-colors shrink-0 ${
+                        className={`mt-0.5 w-5 h-5 rounded-full border border-light-outline dark:border-dark-outline flex items-center justify-center transition-colors shrink-0 ${
                           slot.medTaken
                             ? 'bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary'
                             : 'text-transparent'
@@ -501,8 +505,8 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </div>
 
             {/* * What I Did Today */}
-            <div className="flex flex-col gap-gutter-xs min-w-0">
-              <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+            <div className="flex-1 flex flex-col gap-gutter-xs min-w-0">
+              <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs shrink-0">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * What I Did Today
                 </h2>
@@ -510,8 +514,9 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   NOTES
                 </span>
               </div>
-              <div className="relative min-h-[220px] md:min-h-[390px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
+              <div className="relative flex-1 min-h-[220px] md:min-h-[clamp(260px,36vh,680px)] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
                 <AutoResizeTextarea
+                  allowFlexGrow
                   minHeightPx={204}
                   value={entry.notes}
                   onChange={(e) => onChangeNotes(e.target.value)}
@@ -521,7 +526,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       ? 'Type what you did today, or switch to Pencil in the top bar to handwrite...'
                       : 'Type what you did today...'
                   }
-                  className="w-full flex-1 md:min-h-[374px] bg-transparent border-0 p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed"
+                  className="w-full flex-1 min-w-0 bg-transparent border-0 p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed break-words [overflow-wrap:anywhere]"
                 />
                 <HandwritingCanvas
                   active={isPencil}
@@ -535,9 +540,9 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           </div>
 
           {/* Right Column (6 cols): * Gratitude Journal 01-05 + * One Happy Moment */}
-          <div className="md:col-span-6 min-w-0 flex flex-col gap-gutter-lg md:border-l md:border-light-outline-variant md:dark:border-dark-outline-variant md:pl-gutter-lg">
+          <div className="md:col-span-6 min-w-0 flex flex-col gap-gutter-md lg:gap-gutter-lg md:border-l md:border-light-outline-variant md:dark:border-dark-outline-variant md:pl-gutter-md lg:pl-gutter-lg">
             {/* * Gratitude Journal (01-05) */}
-            <div className="flex-1 flex flex-col gap-gutter-sm min-w-0">
+            <div className="shrink-0 flex flex-col gap-gutter-sm min-w-0">
               <div className="flex items-baseline justify-between gap-gutter-sm md:border-b md:border-light-outline-variant md:dark:border-dark-outline-variant md:pb-gutter-xs">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * Gratitude Journal
@@ -547,7 +552,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 </span>
               </div>
 
-              <div className="flex-1 flex flex-col gap-gutter-md md:gap-gutter-sm md:justify-between pt-gutter-xs">
+              <div className="flex flex-col gap-gutter-md md:gap-gutter-sm lg:gap-gutter-md pt-gutter-xs">
                 {entry.gratitude.map((val, idx) => {
                   const num = String(idx + 1).padStart(2, '0');
                   const ordinalLabel =
@@ -569,7 +574,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         onChange={(e) => onChangeGratitude(idx, e.target.value)}
                         placeholder={ordinalLabel}
                         aria-label={`Gratitude ${num}`}
-                        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md md:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words"
+                        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
                       />
                     </div>
                   );
@@ -578,8 +583,8 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </div>
 
             {/* * One Happy Moment */}
-            <div className="flex flex-col gap-gutter-xs min-w-0">
-              <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
+            <div className="flex-1 flex flex-col gap-gutter-xs min-w-0">
+              <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs shrink-0">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * One Happy Moment
                 </h2>
@@ -587,8 +592,9 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   HIGHLIGHT
                 </span>
               </div>
-              <div className="relative min-h-[180px] md:min-h-[390px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
+              <div className="relative flex-1 min-h-[180px] md:min-h-[clamp(260px,36vh,680px)] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
                 <AutoResizeTextarea
+                  allowFlexGrow
                   minHeightPx={164}
                   value={entry.happyMoment}
                   onChange={(e) => onChangeHappyMoment(e.target.value)}
@@ -598,7 +604,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       ? "Capture today's happiest moment, or switch to Pencil to sketch..."
                       : "Capture today's happiest moment..."
                   }
-                  className="w-full flex-1 md:min-h-[374px] bg-transparent border-0 p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed"
+                  className="w-full flex-1 min-w-0 bg-transparent border-0 p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed break-words [overflow-wrap:anywhere]"
                 />
                 <HandwritingCanvas
                   active={isPencil}

@@ -77,7 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-20 bg-light-surface-container-low/95 dark:bg-dark-surface/95 border-b border-light-outline-variant dark:border-dark-outline-variant">
       {/* Desktop & iPad Header */}
       <div className="hidden md:block px-gutter-md lg:px-gutter-lg py-gutter-sm">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-gutter-sm lg:gap-gutter-md flex-nowrap">
+        <div className="max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] mx-auto flex items-center justify-between gap-gutter-sm lg:gap-gutter-md flex-nowrap">
           {/* Left: Brand + Daily / Calendar View Tabs */}
           <div className="flex items-center gap-gutter-sm lg:gap-gutter-md shrink-0">
             <button

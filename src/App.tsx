@@ -110,7 +110,7 @@ export default function App() {
         onSignIn={() => void signInWithGoogle()}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto flex flex-col gap-gutter-md px-gutter-md py-gutter-md md:px-gutter-lg md:py-gutter-md">
+      <main className="flex-1 max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] w-full mx-auto flex flex-col gap-gutter-md px-gutter-sm sm:px-gutter-md py-gutter-md lg:px-gutter-lg lg:py-gutter-md">
         {activeView === 'calendar' ? (
           <CalendarView
             selectedDateKey={calendarSelectedDateKey}

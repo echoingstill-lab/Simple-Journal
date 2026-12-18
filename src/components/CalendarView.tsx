@@ -99,9 +99,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     : [];
 
   return (
-    <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-start">
+    <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-start md:items-stretch">
       {/* Left 7 cols: Monthly Calendar Grid */}
-      <section className="md:col-span-7 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm md:gap-gutter-md">
+      <section className="md:col-span-7 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm md:gap-gutter-md justify-between">
         {/* Month Header + Controls */}
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
           <div className="flex items-baseline gap-gutter-md min-w-0">
@@ -176,7 +176,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 type="button"
                 onClick={() => onSelectDateKey(dateKey)}
                 aria-current={isToday ? 'date' : undefined}
-                className={`h-11 md:h-12 lg:h-14 xl:h-16 rounded-md md:p-1.5 lg:p-2 border flex flex-col items-center justify-center md:items-start md:justify-between gap-1 transition-colors ${
+                className={`h-11 md:h-[clamp(52px,7.5vh,92px)] rounded-md md:p-1.5 lg:p-2 border flex flex-col items-center justify-center md:items-start md:justify-between gap-1 transition-colors ${
                   isSelected
                     ? isToday
                       ? 'border-transparent bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary ring-2 ring-offset-2 ring-light-tertiary dark:ring-dark-tertiary ring-offset-light-surface-container-lowest dark:ring-offset-dark-surface-container'
@@ -255,7 +255,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       {/* Right 5 cols: Selected Day Detail Preview */}
       <aside className="md:col-span-5 min-w-0 flex flex-col">
-        <article className="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md min-w-0">
+        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md min-w-0">
           <div className="flex flex-col gap-gutter-md min-w-0">
             <header className="flex flex-wrap items-center justify-between gap-gutter-xs border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs md:pb-gutter-sm">
               <div className="flex flex-wrap items-center gap-gutter-xs min-w-0">
@@ -295,7 +295,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     formattedMealLines.map((line, i) => (
                       <div
                         key={i}
-                        className="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-body text-body-md break-words"
+                        className="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-body text-body-md break-words [overflow-wrap:anywhere]"
                       >
                         {line}
                       </div>
