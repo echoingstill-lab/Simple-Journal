@@ -567,15 +567,15 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 </span>
               </div>
 
-              <div className="flex flex-col gap-gutter-md md:gap-gutter-sm lg:gap-gutter-md pt-gutter-xs">
+              <div className="flex flex-col gap-gutter-md md:flex-1 md:gap-0 pt-gutter-xs">
                 {entry.gratitude.map((val, idx) => {
                   const num = String(idx + 1).padStart(2, '0');
                   return (
                     <div
                       key={num}
-                      className="flex items-start gap-gutter-sm md:gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs md:pb-gutter-sm min-w-0"
+                      className="flex items-start gap-gutter-sm md:gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs md:grow md:items-center md:py-gutter-sm min-w-0"
                     >
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums pt-[3px] md:pt-[5px] shrink-0">
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums pt-[3px] md:pt-0 shrink-0">
                         {num}
                       </span>
                       <AutoResizeTextarea
