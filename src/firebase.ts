@@ -97,4 +97,4 @@ async function testConnection() {
   }
 }
 
-void testConnection();
+if (!import.meta.env.VITE_SUPABASE_URL) void testConnection();

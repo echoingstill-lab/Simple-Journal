@@ -1,3 +1,5 @@
+import { cloud } from './cloud';
+import { useCloudJournal } from './hooks/useCloudJournal';
 import { useEffect, useState } from 'react';
 import { CalendarView } from './components/CalendarView';
 import { DailyJournalView } from './components/DailyJournalView';
@@ -15,11 +17,33 @@ import { getTodayDateKey } from './utils/dateUtils';
 const HANDWRITING_LAYOUT = '(min-width: 768px) and (min-height: 500px)';
 
 export default function App() {
+  const session = useAuth();
+  if (!session.authReady) return <main role="status">Loading journal…</main>;
+  // A change of identity must discard the old view, callbacks and in-memory edits.
+  if (cloud && session.user) return <CloudSession key={session.user.uid} session={session} uid={session.user.uid} />;
+  return <JournalSession key={session.user ? 'user-' + session.user.uid : 'guest'} {...session} />;
+}
+
+type Session = ReturnType<typeof useAuth>;
+function CloudSession({ session, uid }: { session: Session; uid: string }) {
+  const journal = useCloudJournal(uid);
+  if (!journal.ready) return <main role="status">Opening journal…</main>;
+  return <JournalView {...session} journal={journal} />;
+}
+
+function JournalSession(session: Session) {
+  const journal = useJournalStore(session.user, session.authReady);
+  return <JournalView {...session} journal={journal} />;
+}
+
+function JournalView({
+  journal,
+  user, authReady, authBusy, authError, signInWithGoogle, signOutUser,
+}: Session & { journal: ReturnType<typeof useJournalStore> | ReturnType<typeof useCloudJournal> }) {
   const { themeMode, setThemeMode } = useTheme();
-  const { user, authReady, authBusy, authError, signInWithGoogle, signOutUser } =
-    useAuth();
   const {
     store,
+    getBackup,
     syncStatus,
     saveState,
     saveTarget,
@@ -38,7 +62,7 @@ export default function App() {
     clearAllEntries,
     getLocalGuestEntryCount,
     syncLocalGuestToCloud,
-  } = useJournalStore(user, authReady);
+  } = journal;
 
   const [activeView, setActiveView] = useState<AppView>('daily');
   const [activeDateKey, setActiveDateKey] = useState<string>(() => getTodayDateKey());
@@ -110,6 +134,14 @@ export default function App() {
         onSignIn={() => void signInWithGoogle()}
       />
 
+      {journal.warning && <p role="alert" className="p-3 text-center">{journal.warning}</p>}
+      {journal.conflict ? (
+        <div role="alert" className="p-3 flex flex-wrap justify-center gap-3">
+          <span>Both devices edited the same fields. Choose which edits to keep for those fields.</span>
+          <button className="underline" onClick={() => journal.resolveConflict('local')}>Keep this device</button>
+          <button className="underline" onClick={() => journal.resolveConflict('remote')}>Keep cloud edits</button>
+        </div>
+      ) : syncStatus === 'error' && <p role="alert" className="text-center p-2">Cloud sync failed. Your changes are not synced.</p>}
       <main className="flex-1 max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] w-full mx-auto flex flex-col gap-gutter-md px-gutter-sm sm:px-gutter-md py-gutter-md lg:px-gutter-lg lg:py-gutter-md">
         <div
           key={activeView}
@@ -162,6 +194,7 @@ export default function App() {
       <DataBackupModal
         open={isBackupOpen}
         store={store}
+        getBackup={getBackup}
         user={user}
         authBusy={authBusy}
         authError={authError}

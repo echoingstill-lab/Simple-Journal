@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { User } from 'firebase/auth';
+import type { Account as User } from '../cloud';
 import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -89,7 +91,7 @@ function normalizeMedLabels(
   };
 }
 
-function loadGuestStore(): AuroraStoreData {
+export function loadGuestStore(): AuroraStoreData {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
@@ -286,7 +288,7 @@ export function hasHandwriting(entry: DailyJournalEntry | undefined): boolean {
 export function useJournalStore(user: User | null, authReady: boolean) {
   const uid = authReady && user ? user.uid : null;
 
-  const [store, setStore] = useState<AuroraStoreData>(loadGuestStore);
+  const [store, setStore] = useState<AuroraStoreData>(() => uid ? loadCloudCache(uid) : loadGuestStore());
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [saveTarget, setSaveTarget] = useState<SaveTarget>('local');
@@ -377,13 +379,11 @@ export function useJournalStore(user: User | null, authReady: boolean) {
     setSaveState('idle');
 
     if (!uid) {
-      setStore(loadGuestStore());
       setSyncStatus('local');
       setSaveTarget('local');
       return;
     }
 
-    setStore(loadCloudCache(uid));
     setSyncStatus('syncing');
     setSaveTarget('cloud');
 
@@ -661,6 +661,238 @@ export function useJournalStore(user: User | null, authReady: boolean) {
     []
   );
 
+  const actions = useJournalActions(store, storeRef, setStore, scheduleEntryWrite, scheduleSettingsWrite);
+
+  const uploadEntriesBatchToCloud = useCallback(
+    async (
+      targetUid: string,
+      entriesToWrite: Record<string, DailyJournalEntry>,
+      medDefaults: DefaultMedLabels
+    ) => {
+      const keys = Object.keys(entriesToWrite).filter((k) => DATE_KEY_PATTERN.test(k));
+      if (keys.length === 0) return;
+
+      setSyncStatus('syncing');
+      try {
+        for (let i = 0; i < keys.length; i += 400) {
+          const chunk = keys.slice(i, i + 400);
+          const existenceEntries = await Promise.all(
+            chunk.map(async (dk) => {
+              if (knownCloudDocsRef.current.has(dk)) {
+                return [dk, true] as const;
+              }
+              const snap = await getDoc(doc(db, 'users', targetUid, 'entries', dk));
+              if (snap.exists()) {
+                knownCloudDocsRef.current.add(dk);
+                return [dk, true] as const;
+              }
+              return [dk, false] as const;
+            })
+          );
+          const existsMap = new Map<string, boolean>(existenceEntries);
+
+          const batch = writeBatch(db);
+          for (const dk of chunk) {
+            const clean = sanitizeEntryForCloud(entriesToWrite[dk], medDefaults);
+            const entryRef = doc(db, 'users', targetUid, 'entries', dk);
+            if (existsMap.get(dk)) {
+              batch.update(entryRef, {
+                meals: clean.meals,
+                notes: clean.notes,
+                gratitude: clean.gratitude,
+                happyMoment: clean.happyMoment,
+                strokes: clean.strokes,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              batch.set(entryRef, {
+                ownerId: targetUid,
+                dateKey: clean.dateKey,
+                meals: clean.meals,
+                notes: clean.notes,
+                gratitude: clean.gratitude,
+                happyMoment: clean.happyMoment,
+                strokes: clean.strokes,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+              knownCloudDocsRef.current.add(dk);
+            }
+          }
+          await batch.commit();
+        }
+        setSyncStatus('synced');
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.WRITE, `users/${targetUid}/entries`);
+        }
+        setSyncStatus('offline');
+      }
+    },
+    []
+  );
+
+  const importEntries = useCallback(
+    async (
+      imported: Record<string, DailyJournalEntry>,
+      mode: 'merge' | 'replace',
+      importedMedLabels?: DefaultMedLabels
+    ) => {
+      const activeUid = uidRef.current;
+      const nextMedLabels =
+        importedMedLabels ?? storeRef.current.defaultMedLabels ?? INITIAL_MED_LABELS;
+
+      if (activeUid && mode === 'replace') {
+        try {
+          const snap = await getDocs(collection(db, 'users', activeUid, 'entries'));
+          const docs = snap.docs;
+          for (let i = 0; i < docs.length; i += 400) {
+            const batch = writeBatch(db);
+            for (const d of docs.slice(i, i + 400)) {
+              batch.delete(d.ref);
+              knownCloudDocsRef.current.delete(d.id);
+            }
+            await batch.commit();
+          }
+        } catch (err) {
+          if (isPermissionError(err)) {
+            handleFirestoreError(err, OperationType.DELETE, `users/${activeUid}/entries`);
+          }
+        }
+      }
+
+      setStore((prev) => ({
+        defaultMedLabels: nextMedLabels,
+        entries:
+          mode === 'replace'
+            ? { ...imported }
+            : { ...prev.entries, ...imported },
+      }));
+
+      if (activeUid) {
+        if (importedMedLabels) {
+          await flushSettingsToCloud(activeUid, importedMedLabels);
+        }
+        await uploadEntriesBatchToCloud(activeUid, imported, nextMedLabels);
+      }
+    },
+    [flushSettingsToCloud, uploadEntriesBatchToCloud]
+  );
+
+  const clearAllEntries = useCallback(async () => {
+    clearAllTimers();
+    const activeUid = uidRef.current;
+
+    setStore({
+      entries: {},
+      defaultMedLabels: INITIAL_MED_LABELS,
+    });
+
+    if (activeUid) {
+      setSyncStatus('syncing');
+      try {
+        const snap = await getDocs(collection(db, 'users', activeUid, 'entries'));
+        const docs = snap.docs;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const d of docs.slice(i, i + 400)) {
+            batch.delete(d.ref);
+            knownCloudDocsRef.current.delete(d.id);
+          }
+          await batch.commit();
+        }
+        await flushSettingsToCloud(activeUid, INITIAL_MED_LABELS);
+        setSyncStatus('synced');
+      } catch (err) {
+        if (isPermissionError(err)) {
+          handleFirestoreError(err, OperationType.DELETE, `users/${activeUid}/entries`);
+        }
+        setSyncStatus('offline');
+      }
+    }
+  }, [clearAllTimers, flushSettingsToCloud]);
+
+  // A backup includes older days outside the live 120-day window. Never
+  // present an incomplete cache as a complete backup when the server is offline.
+  const getBackup = useCallback(async (): Promise<AuroraStoreData> => {
+    if (!uid) return storeRef.current;
+    const [snapshot, settings] = await Promise.all([
+      getDocsFromServer(collection(db, 'users', uid, 'entries')),
+      getDocFromServer(doc(db, 'users', uid)),
+    ]);
+    const local = storeRef.current;
+    const defaults = settingsTimerRef.current !== null
+      ? local.defaultMedLabels ?? INITIAL_MED_LABELS
+      : normalizeMedLabels(settings.data()?.defaultMedLabels ?? local.defaultMedLabels);
+    const entries: AuroraStoreData['entries'] = {};
+    for (const day of snapshot.docs) {
+      entries[day.id] = parseFirestoreEntry(day.id, day.data(), defaults);
+    }
+    for (const key of pendingDirtyDatesRef.current) {
+      if (local.entries[key]) entries[key] = local.entries[key];
+    }
+    return { entries, defaultMedLabels: defaults };
+  }, [uid]);
+
+  const getLocalGuestEntryCount = useCallback(() => {
+    const guest = loadGuestStore();
+    return Object.keys(guest.entries).length;
+  }, []);
+
+  const syncLocalGuestToCloud = useCallback(async (): Promise<number> => {
+    const activeUid = uidRef.current;
+    if (!activeUid) return 0;
+    const guest = loadGuestStore();
+    const keys = Object.keys(guest.entries).filter((k) => DATE_KEY_PATTERN.test(k));
+    if (keys.length === 0) return 0;
+
+    const mergedEntries = {
+      ...guest.entries,
+      ...storeRef.current.entries,
+    };
+    const medDefaults = storeRef.current.defaultMedLabels ?? guest.defaultMedLabels ?? INITIAL_MED_LABELS;
+
+    setStore({
+      entries: mergedEntries,
+      defaultMedLabels: medDefaults,
+    });
+
+    const missingInCloud: Record<string, DailyJournalEntry> = {};
+    for (const k of keys) {
+      if (!storeRef.current.entries[k]) {
+        missingInCloud[k] = guest.entries[k];
+      }
+    }
+    const countToUpload = Object.keys(missingInCloud).length;
+    if (countToUpload > 0) {
+      await uploadEntriesBatchToCloud(activeUid, missingInCloud, medDefaults);
+    }
+    return countToUpload;
+  }, [uploadEntriesBatchToCloud]);
+
+  return {
+    store,
+    getBackup,
+    syncStatus,
+    saveState,
+    saveTarget,
+    ...actions,
+    loadDateIfNeeded,
+    ready: true, warning: '', conflict: null, resolveConflict: (_: 'local' | 'remote') => {},
+    importEntries,
+    clearAllEntries,
+    getLocalGuestEntryCount,
+    syncLocalGuestToCloud,
+  };
+}
+
+export function useJournalActions(
+  store: AuroraStoreData,
+  storeRef: { current: AuroraStoreData },
+  setStore: React.Dispatch<React.SetStateAction<AuroraStoreData>>,
+  scheduleEntryWrite: (day: string) => void,
+  scheduleSettingsWrite: (labels: DefaultMedLabels) => void
+) {
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
       return (
@@ -867,198 +1099,8 @@ export function useJournalStore(user: User | null, authReady: boolean) {
     [updateEntry]
   );
 
-  const uploadEntriesBatchToCloud = useCallback(
-    async (
-      targetUid: string,
-      entriesToWrite: Record<string, DailyJournalEntry>,
-      medDefaults: DefaultMedLabels
-    ) => {
-      const keys = Object.keys(entriesToWrite).filter((k) => DATE_KEY_PATTERN.test(k));
-      if (keys.length === 0) return;
-
-      setSyncStatus('syncing');
-      try {
-        for (let i = 0; i < keys.length; i += 400) {
-          const chunk = keys.slice(i, i + 400);
-          const existenceEntries = await Promise.all(
-            chunk.map(async (dk) => {
-              if (knownCloudDocsRef.current.has(dk)) {
-                return [dk, true] as const;
-              }
-              const snap = await getDoc(doc(db, 'users', targetUid, 'entries', dk));
-              if (snap.exists()) {
-                knownCloudDocsRef.current.add(dk);
-                return [dk, true] as const;
-              }
-              return [dk, false] as const;
-            })
-          );
-          const existsMap = new Map<string, boolean>(existenceEntries);
-
-          const batch = writeBatch(db);
-          for (const dk of chunk) {
-            const clean = sanitizeEntryForCloud(entriesToWrite[dk], medDefaults);
-            const entryRef = doc(db, 'users', targetUid, 'entries', dk);
-            if (existsMap.get(dk)) {
-              batch.update(entryRef, {
-                meals: clean.meals,
-                notes: clean.notes,
-                gratitude: clean.gratitude,
-                happyMoment: clean.happyMoment,
-                strokes: clean.strokes,
-                updatedAt: serverTimestamp(),
-              });
-            } else {
-              batch.set(entryRef, {
-                ownerId: targetUid,
-                dateKey: clean.dateKey,
-                meals: clean.meals,
-                notes: clean.notes,
-                gratitude: clean.gratitude,
-                happyMoment: clean.happyMoment,
-                strokes: clean.strokes,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              });
-              knownCloudDocsRef.current.add(dk);
-            }
-          }
-          await batch.commit();
-        }
-        setSyncStatus('synced');
-      } catch (err) {
-        if (isPermissionError(err)) {
-          handleFirestoreError(err, OperationType.WRITE, `users/${targetUid}/entries`);
-        }
-        setSyncStatus('offline');
-      }
-    },
-    []
-  );
-
-  const importEntries = useCallback(
-    async (
-      imported: Record<string, DailyJournalEntry>,
-      mode: 'merge' | 'replace',
-      importedMedLabels?: DefaultMedLabels
-    ) => {
-      const activeUid = uidRef.current;
-      const nextMedLabels =
-        importedMedLabels ?? storeRef.current.defaultMedLabels ?? INITIAL_MED_LABELS;
-
-      if (activeUid && mode === 'replace') {
-        try {
-          const snap = await getDocs(collection(db, 'users', activeUid, 'entries'));
-          const docs = snap.docs;
-          for (let i = 0; i < docs.length; i += 400) {
-            const batch = writeBatch(db);
-            for (const d of docs.slice(i, i + 400)) {
-              batch.delete(d.ref);
-              knownCloudDocsRef.current.delete(d.id);
-            }
-            await batch.commit();
-          }
-        } catch (err) {
-          if (isPermissionError(err)) {
-            handleFirestoreError(err, OperationType.DELETE, `users/${activeUid}/entries`);
-          }
-        }
-      }
-
-      setStore((prev) => ({
-        defaultMedLabels: nextMedLabels,
-        entries:
-          mode === 'replace'
-            ? { ...imported }
-            : { ...prev.entries, ...imported },
-      }));
-
-      if (activeUid) {
-        if (importedMedLabels) {
-          await flushSettingsToCloud(activeUid, importedMedLabels);
-        }
-        await uploadEntriesBatchToCloud(activeUid, imported, nextMedLabels);
-      }
-    },
-    [flushSettingsToCloud, uploadEntriesBatchToCloud]
-  );
-
-  const clearAllEntries = useCallback(async () => {
-    clearAllTimers();
-    const activeUid = uidRef.current;
-
-    setStore({
-      entries: {},
-      defaultMedLabels: INITIAL_MED_LABELS,
-    });
-
-    if (activeUid) {
-      setSyncStatus('syncing');
-      try {
-        const snap = await getDocs(collection(db, 'users', activeUid, 'entries'));
-        const docs = snap.docs;
-        for (let i = 0; i < docs.length; i += 400) {
-          const batch = writeBatch(db);
-          for (const d of docs.slice(i, i + 400)) {
-            batch.delete(d.ref);
-            knownCloudDocsRef.current.delete(d.id);
-          }
-          await batch.commit();
-        }
-        await flushSettingsToCloud(activeUid, INITIAL_MED_LABELS);
-        setSyncStatus('synced');
-      } catch (err) {
-        if (isPermissionError(err)) {
-          handleFirestoreError(err, OperationType.DELETE, `users/${activeUid}/entries`);
-        }
-        setSyncStatus('offline');
-      }
-    }
-  }, [clearAllTimers, flushSettingsToCloud]);
-
-  const getLocalGuestEntryCount = useCallback(() => {
-    const guest = loadGuestStore();
-    return Object.keys(guest.entries).length;
-  }, []);
-
-  const syncLocalGuestToCloud = useCallback(async (): Promise<number> => {
-    const activeUid = uidRef.current;
-    if (!activeUid) return 0;
-    const guest = loadGuestStore();
-    const keys = Object.keys(guest.entries).filter((k) => DATE_KEY_PATTERN.test(k));
-    if (keys.length === 0) return 0;
-
-    const mergedEntries = {
-      ...guest.entries,
-      ...storeRef.current.entries,
-    };
-    const medDefaults = storeRef.current.defaultMedLabels ?? guest.defaultMedLabels ?? INITIAL_MED_LABELS;
-
-    setStore({
-      entries: mergedEntries,
-      defaultMedLabels: medDefaults,
-    });
-
-    const missingInCloud: Record<string, DailyJournalEntry> = {};
-    for (const k of keys) {
-      if (!storeRef.current.entries[k]) {
-        missingInCloud[k] = guest.entries[k];
-      }
-    }
-    const countToUpload = Object.keys(missingInCloud).length;
-    if (countToUpload > 0) {
-      await uploadEntriesBatchToCloud(activeUid, missingInCloud, medDefaults);
-    }
-    return countToUpload;
-  }, [uploadEntriesBatchToCloud]);
-
   return {
-    store,
-    syncStatus,
-    saveState,
-    saveTarget,
     getEntry,
-    loadDateIfNeeded,
     toggleMealSource,
     setMealText,
     toggleMedTaken,
@@ -1068,9 +1110,5 @@ export function useJournalStore(user: User | null, authReady: boolean) {
     setHappyMoment,
     setStrokes,
     clearEntryStrokes,
-    importEntries,
-    clearAllEntries,
-    getLocalGuestEntryCount,
-    syncLocalGuestToCloud,
   };
 }

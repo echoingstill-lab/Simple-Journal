@@ -1,5 +1,6 @@
+import { AccountForm } from './AccountForm';
 import React, { useEffect, useRef, useState } from 'react';
-import { User } from 'firebase/auth';
+import { cloud, type Account as User } from '../cloud';
 import {
   CheckCircle2,
   Cloud,
@@ -28,6 +29,7 @@ import { toDateKey } from '../utils/dateUtils';
 interface DataBackupModalProps {
   open: boolean;
   store: AuroraStoreData;
+  getBackup: () => Promise<AuroraStoreData>;
   user: User | null;
   authBusy: boolean;
   authError: string | null;
@@ -55,6 +57,7 @@ interface PendingImport {
 export const DataBackupModal: React.FC<DataBackupModalProps> = ({
   open,
   store,
+  getBackup,
   user,
   authBusy,
   authError,
@@ -96,12 +99,18 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
 
   const entryCount = Object.keys(store.entries).length;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     setErrorMsg(null);
-    const json = buildBackupJson(store);
-    const stamp = toDateKey(new Date());
-    triggerJsonDownload(`aurora-journal-backup-${stamp}.json`, json);
-    setStatusMsg(`Exported ${entryCount} ${entryCount === 1 ? 'day' : 'days'} to JSON.`);
+    setStatusMsg(null);
+    try {
+      const backup = await getBackup();
+      const count = Object.keys(backup.entries).length;
+      const stamp = toDateKey(new Date());
+      triggerJsonDownload(`aurora-journal-backup-${stamp}.json`, buildBackupJson(backup));
+      setStatusMsg(`Exported ${count} ${count === 1 ? 'day' : 'days'} to JSON.`);
+    } catch {
+      setErrorMsg('Could not export a complete backup. Check your connection and try again.');
+    }
   };
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -154,8 +163,8 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
       const uploaded = await onSyncLocalToCloud();
       setStatusMsg(
         uploaded > 0
-          ? `Synced ${uploaded} local ${uploaded === 1 ? 'day' : 'days'} to your cloud account.`
-          : 'All local entries are already present in your cloud account.'
+          ? `Merged ${uploaded} local ${uploaded === 1 ? 'day' : 'days'}. Check sync status before switching devices.`
+          : 'No new dates to merge. Existing dates were kept.'
       );
     } finally {
       setSyncingLocal(false);
@@ -186,7 +195,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
               Cloud Sync &amp; Backup
             </h2>
             <p className="font-body text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
-              {user ? 'Synced with Google Account' : 'Saved locally in this browser'} ·{' '}
+              {user ? 'Signed in' : 'Saved locally in this browser'} ·{' '}
               {entryCount} {entryCount === 1 ? 'day' : 'days'} stored
             </p>
           </div>
@@ -213,7 +222,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                     <span>Syncing</span>
                   </>
-                ) : syncStatus === 'offline' ? (
+                ) : syncStatus === 'error' ? <span>Not synced</span> : syncStatus === 'offline' ? (
                   <>
                     <CloudOff className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Offline</span>
@@ -228,7 +237,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
             )}
           </div>
 
-          {!user ? (
+          {!user && cloud ? <AccountForm /> : !user ? (
             <>
               <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                 Sign in with Google to automatically sync your journal, medications, and handwriting across iPad, phone, and desktop.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { User } from 'firebase/auth';
+import { cloud, type Account as User } from '../cloud';
 import {
   AlertCircle,
   BookOpen,
@@ -254,16 +254,16 @@ export const Header: React.FC<HeaderProps> = ({
                   <Cloud className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 )}
                 <span className="hidden lg:inline font-label text-label-sm max-w-[96px] truncate">
-                  {user.displayName?.split(' ')[0] || 'Synced'}
+                  {user.displayName?.split(' ')[0] || 'Account'}
                 </span>
               </button>
             ) : (
               <>
                 <button
                   type="button"
-                  onClick={onSignIn}
-                  title="Sign in with Google for Cloud Sync"
-                  aria-label="Sign in with Google"
+                  onClick={cloud ? onOpenBackup : onSignIn}
+                  title="Sign in for Cloud Sync"
+                  aria-label="Sign in for Cloud Sync"
                   className={`inline-flex items-center justify-center gap-gutter-xs px-gutter-sm h-9 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap shrink-0`}
                 >
                   <Cloud className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />

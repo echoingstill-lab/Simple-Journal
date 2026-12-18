@@ -47,7 +47,7 @@ const GUIDE_ITEMS = [
     title: '5. Cloud Sync, Offline PWA & Backup',
     titleCn: '跨设备云同步、离线安装与备份',
     description:
-      'Sign in with Google to sync automatically across iPad, phone, and desktop, install Aurora to your Home Screen for offline use, or export/import JSON backups anytime.',
+      'Sign in to sync automatically across iPad, phone, and desktop, install Aurora to your Home Screen for offline use, or export/import JSON backups anytime.',
   },
 ];
 

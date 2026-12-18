@@ -1,0 +1,39 @@
+import type { AuroraStoreData } from './types/journal';
+
+export type Snapshot = { revision: number; content: AuroraStoreData };
+export type Draft = { base: Snapshot; local: AuroraStoreData };
+
+// JSONB may return object keys in a different order. Arrays keep their order.
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  return Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every(k => Object.hasOwn(b, k) && same(Reflect.get(a, k), Reflect.get(b, k)));
+}
+
+export function reconcile(draft: Draft, remote: Snapshot, prefer?: 'local' | 'remote') {
+  const conflicts: string[] = [];
+  function merge(base: unknown, local: unknown, cloud: unknown, path: string): unknown {
+    if (same(local, cloud) || same(base, cloud)) return local;
+    if (same(base, local)) return cloud;
+    // A stroke sequence is atomic. Gratitude slots can be merged individually.
+    if (Array.isArray(local) && Array.isArray(cloud) && path.endsWith('.gratitude')) {
+      return local.map((v, i) => merge(Array.isArray(base) ? base[i] : undefined, v, cloud[i], path + '.' + i));
+    }
+    if (local && cloud && typeof local === 'object' && typeof cloud === 'object'
+        && !Array.isArray(local) && !Array.isArray(cloud)) {
+      const result: Record<string, unknown> = Object.create(null);
+      for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+        const value = merge(base && typeof base === 'object' ? Reflect.get(base, k) : undefined,
+          Reflect.get(local, k), Reflect.get(cloud, k), path ? path + '.' + k : k);
+        if (value !== undefined) result[k] = value;
+      }
+      return result;
+    }
+    conflicts.push(path);
+    return prefer === 'remote' ? cloud : local;
+  }
+  const content = merge(draft.base.content, draft.local, remote.content, '') as AuroraStoreData;
+  return { content, conflicts, changed: !same(content, remote.content) };
+}
