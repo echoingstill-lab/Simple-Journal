@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cloud } from '../cloud';
 
 const field = 'mt-1 w-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-transparent p-2 text-base';
@@ -28,10 +28,29 @@ export function AccountForm() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const login = mode === 'login';
+  const [invalid, setInvalid] = useState('');
+  const feedback = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    feedback.current?.scrollIntoView({ block: 'nearest' });
+  }, [message, invalid]);
+  const hint = (name: string, text: string) => invalid === name &&
+    <p role="alert" className="font-medium text-red-700 dark:text-red-300">{text}</p>;
   return (
-    <form key={mode} className={form} onSubmit={async event => {
+    <form key={mode} className={form} noValidate onInput={() => {
+      setInvalid('');
+      setMessage('');
+    }} onSubmit={async event => {
       event.preventDefault();
       if (!cloud || busy) return;
+      const bad = event.currentTarget.querySelector<HTMLInputElement>('input:invalid');
+      if (bad) {
+        setMessage('');
+        setInvalid(bad.name);
+        bad.focus();
+        bad.scrollIntoView({ block: 'center' });
+        return;
+      }
+      setInvalid('');
       const inputs = new FormData(event.currentTarget);
       const username = String(inputs.get('username')).trim().toLowerCase();
       const password = String(inputs.get('password'));
@@ -54,7 +73,15 @@ export function AccountForm() {
           const { error } = await cloud.auth.signUp({
             email, password, options: { emailRedirectTo: redirectTo, data: { requested_username: username } },
           });
-          setMessage(error?.message ?? 'Check your email to verify your account and finish claiming your username.');
+          if (!error || error.code === 'user_already_exists' || error.code === 'email_exists') {
+            setMessage('Check your email to verify a new account and confirm your username. Already used this email? Choose Forgot password? to set up access.');
+          } else if (error.status === 429) {
+            setMessage('Too many requests. Check your inbox and try again later.');
+          } else if (!error.status || error.name === 'AuthRetryableFetchError') {
+            setMessage('Could not confirm registration. Check your inbox and connection before trying again.');
+          } else {
+            setMessage(error.message || 'Could not create account. Please try again.');
+          }
         } else {
           const { error } = await cloud.auth.resetPasswordForEmail(email, { redirectTo });
           setMessage(error?.message ?? 'If this email is registered, open the recovery link to set your password.');
@@ -64,19 +91,22 @@ export function AccountForm() {
       } finally { setBusy(false); }
     }}>
       {mode !== 'recover' && <Username />}
+      {hint('username', 'Use 3–24 English letters, numbers or underscores. No spaces.')}
       {!login && <label>Email for verification and recovery
         <input className={field} name="email" type="email" required autoComplete="email" />
       </label>}
+      {hint('email', 'Enter a valid email address, such as name@example.com.')}
       {mode !== 'recover' && <Password login={login} />}
-      <button className={action} disabled={busy}>{busy ? 'Please wait…' : titles[mode]}</button>
+      {hint('password', login ? 'Enter your password.' : 'Use at least 8 characters for your password.')}
+      <button type="submit" className={action} disabled={busy}>{busy ? 'Please wait…' : titles[mode]}</button>
+      {message && <p ref={feedback} role="status" className="rounded-md border border-current p-3">{message}</p>}
       <div className="flex flex-wrap justify-between gap-2">
-        {(login ? ['register', 'recover'] as const : ['login'] as const).map(next =>
+        {(login ? ['register', 'recover'] as const : mode === 'register' ? ['login', 'recover'] as const : ['login'] as const).map(next =>
           <button key={next} type="button" disabled={busy} className="underline underline-offset-4"
-            onClick={() => { setMode(next); setMessage(''); }}>
+            onClick={() => { setMode(next); setMessage(''); setInvalid(''); }}>
             {next === 'recover' ? 'Forgot password?' : titles[next]}
           </button>)}
       </div>
-      {message && <p role="status">{message}</p>}
     </form>
   );
 }
