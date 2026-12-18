@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reconcile } from '../src/sync.ts';
+import { applyDays, changedDays, reconcile } from '../src/sync.ts';
 import type { AuroraStoreData, DailyJournalEntry } from '../src/types/journal.ts';
 
 function day(notes: string, happyMoment = ''): AuroraStoreData {
-  return { entries: { '2026-12-18': { notes, happyMoment, gratitude: ['', '', '', '', 'old'] } as DailyJournalEntry } };
+  return { entries: { '2026-12-18': { dateKey: '2026-12-18', notes, happyMoment, gratitude: ['', '', '', '', 'old'] } as DailyJournalEntry } };
 }
 const base = { revision: 1, content: day('old') };
 const local = day('phone');
@@ -28,4 +28,21 @@ test('offline delete conflicts with edit, and clean devices follow cloud deletio
 });
 test('retry after lost write acknowledgement is idempotent', () => {
   assert.equal(reconcile({base, local}, {revision: 2, content: local}).changed, false);
+});
+
+test('only changed dates travel, including deletes and offline catch-up', () => {
+  const key = '2026-12-18';
+  const before = day('old');
+  before.entries['2026-12-17'] = { ...before.entries[key], dateKey: '2026-12-17' };
+  const after = { entries: { ...before.entries, ...local.entries } };
+  const patch = changedDays(before, after);
+  assert.deepEqual(Object.keys(patch.entries), [key]);
+  const updated = applyDays({ revision: 1, content: before }, { revision: 3, labels: null, entries: patch.entries });
+  assert.deepEqual(updated.content.entries, after.entries);
+  assert.deepEqual(changedDays(after, local).entries, { '2026-12-17': null });
+  assert.deepEqual(applyDays(updated, { revision: 4, entries: { '2026-12-17': null }, labels: null }).content.entries, local.entries);
+});
+
+test('older revisions never replace a newer cache', () => {
+  assert.throws(() => applyDays(base, { revision: 0, entries: {}, labels: null }));
 });

@@ -3,7 +3,7 @@ import { openDB } from 'idb';
 import { cloud } from '../cloud';
 import { INITIAL_MED_LABELS, SEED_ENTRIES } from '../data/seedEntries';
 import type { AuroraStoreData, DefaultMedLabels } from '../types/journal';
-import { reconcile, type Snapshot, type Draft } from '../sync';
+import { applyDays, changedDays, reconcile, type Snapshot, type Draft } from '../sync';
 import { loadGuestStore, useJournalActions, type SyncStatus, type SaveState } from './useJournalStore';
 
 const empty: AuroraStoreData = { entries: {}, defaultMedLabels: INITIAL_MED_LABELS };
@@ -66,17 +66,12 @@ export function useCloudJournal(uid: string) {
       return;
     }
     busy.current = true;
-    const table = () => cloud!.from('journals');
     try {
-      const head = await table().select('revision').eq('owner', uid).maybeSingle().throwOnError();
+      const { data } = await cloud!.rpc('sync_days', {
+        account: uid, since_rev: base.current.revision,
+      }).throwOnError();
       if (!alive.current) return;
-      let remote = base.current;
-      if (!head.data && remote.revision) throw Error('Missing cloud journal');
-      if (head.data && head.data.revision !== remote.revision) {
-        const row = await table().select('revision,content').eq('owner', uid).single().throwOnError();
-        remote = row.data as Snapshot;
-      }
-      if (!alive.current) return;
+      let remote = applyDays(base.current, data);
       const draft = { base: base.current, local: current.current };
       const result = reconcile(draft, remote);
       if (result.conflicts.length) {
@@ -88,19 +83,18 @@ export function useCloudJournal(uid: string) {
       setConflict(null);
       if (result.changed) {
         setStatus('syncing');
-        const next = { revision: remote.revision + 1, content: result.content, updated_at: new Date().toISOString() };
-        const write = remote.revision
-          ? table().update(next).eq('owner', uid).eq('revision', remote.revision)
-          : table().insert({ owner: uid, ...next });
-        const response = await write.select('revision').maybeSingle();
+        const { data: ack } = await cloud!.rpc('sync_days', {
+          account: uid, since_rev: remote.revision,
+          changes: changedDays(remote.content, result.content),
+        }).throwOnError();
         if (!alive.current) return;
-        if (response.error?.code === '23505' || (!response.error && !response.data)) {
+        if (ack.retry) {
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => run.current(), 500);
           return;
         }
-        if (response.error) throw response.error;
-        remote = next;
+        if (ack.revision !== remote.revision + 1) throw new Error('Invalid write acknowledgement');
+        remote = { revision: ack.revision, content: result.content };
       }
       if (draft.local !== current.current) {
         // Edits made while a write was in flight must remain pending.
