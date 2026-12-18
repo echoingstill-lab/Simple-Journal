@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { openDB } from 'idb';
 import { cloud } from '../cloud';
-import { INITIAL_MED_LABELS } from '../data/seedEntries';
+import { INITIAL_MED_LABELS, SEED_ENTRIES } from '../data/seedEntries';
 import type { AuroraStoreData, DefaultMedLabels } from '../types/journal';
 import { reconcile, type Snapshot, type Draft } from '../sync';
 import { loadGuestStore, useJournalActions, type SyncStatus, type SaveState } from './useJournalStore';
@@ -13,6 +13,13 @@ const cache = () => openDB('aurora-private-v1', 1, {
   upgrade(db) { db.createObjectStore('drafts'); },
 });
 const noLoad = async () => {};
+
+// Keep untouched examples out of the cloud without discarding edited sample dates.
+function guestEntries() {
+  return Object.fromEntries(Object.entries(loadGuestStore().entries).filter(([date, entry]) =>
+    !SEED_ENTRIES[date] || JSON.stringify(entry) !== JSON.stringify(SEED_ENTRIES[date])
+  ));
+}
 
 export function useCloudJournal(uid: string) {
   const key = import.meta.env.VITE_SUPABASE_URL + '/' + uid;
@@ -186,9 +193,9 @@ export function useCloudJournal(uid: string) {
     syncStatus: status, saveState: save, saveTarget: 'cloud' as const,
     loadDateIfNeeded: noLoad,
     getBackup: async () => current.current,
-    getLocalGuestEntryCount: () => Object.keys(loadGuestStore().entries).length,
+    getLocalGuestEntryCount: () => Object.keys(guestEntries()).length,
     syncLocalGuestToCloud: async () => {
-      const guest = loadGuestStore().entries;
+      const guest = guestEntries();
       const entries = current.current.entries;
       const missing = Object.keys(guest).filter(k => !entries[k]);
       change({ ...current.current, entries: { ...guest, ...entries } });
