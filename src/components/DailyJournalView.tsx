@@ -330,9 +330,9 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
       {/* Combined Two-Column Daily Journal Spread (Landscape / Desktop) & Stacked Sheet (Mobile) */}
       <section className="flex-1 flex flex-col">
-        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm sm:p-gutter-md lg:p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
-          {/* Left Column (6 cols): DATE, WEEKDAY, MEALS & MEDS + * What I Did Today */}
-          <div className="md:col-span-6 min-w-0 flex flex-col gap-gutter-md lg:gap-gutter-lg">
+        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm sm:p-gutter-md lg:p-gutter-lg grid grid-cols-1 relative md:grid-cols-2 md:grid-rows-[auto_auto_auto_1fr] gap-gutter-md lg:gap-gutter-lg md:gap-x-8 lg:gap-x-12 items-stretch md:before:absolute md:before:inset-y-gutter-md lg:before:inset-y-gutter-lg md:before:left-1/2 md:before:border-l md:before:border-light-outline-variant md:dark:before:border-dark-outline-variant">
+          {/* Left Column: DATE, WEEKDAY, MEALS & MEDS + * What I Did Today */}
+          <div className="min-w-0 flex flex-col md:grid md:row-span-4 md:grid-rows-subgrid gap-gutter-md lg:gap-gutter-lg">
             {/* DATE / WEEKDAY Header (Desktop / iPad Spread) */}
             <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs shrink-0">
               <div className="flex items-baseline gap-gutter-sm min-w-0">
@@ -520,7 +520,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </div>
 
             {/* * What I Did Today */}
-            <div className="flex-1 flex flex-col gap-gutter-xs min-w-0">
+            <div className="flex-1 flex flex-col gap-gutter-xs min-w-0 md:grid md:row-span-2 md:grid-rows-subgrid">
               <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs shrink-0">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * What I Did Today
@@ -554,10 +554,10 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </div>
           </div>
 
-          {/* Right Column (6 cols): * Gratitude Journal 01-05 + * One Happy Moment */}
-          <div className="md:col-span-6 min-w-0 flex flex-col gap-gutter-md lg:gap-gutter-lg md:border-l md:border-light-outline-variant md:dark:border-dark-outline-variant md:pl-gutter-md lg:pl-gutter-lg">
+          {/* Right Column: * Gratitude Journal 01-05 + * One Happy Moment */}
+          <div className="min-w-0 flex flex-col md:grid md:row-span-4 md:grid-rows-subgrid gap-gutter-md lg:gap-gutter-lg">
             {/* * Gratitude Journal (01-05) */}
-            <div className="shrink-0 flex flex-col gap-gutter-sm min-w-0">
+            <div className="md:row-span-2 flex flex-col gap-gutter-sm min-w-0">
               <div className="flex items-baseline justify-between gap-gutter-sm md:border-b md:border-light-outline-variant md:dark:border-dark-outline-variant md:pb-gutter-xs">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * Gratitude Journal
@@ -592,7 +592,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </div>
 
             {/* * One Happy Moment */}
-            <div className="flex-1 flex flex-col gap-gutter-xs min-w-0">
+            <div className="flex-1 flex flex-col gap-gutter-xs min-w-0 md:grid md:row-span-2 md:grid-rows-subgrid">
               <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs shrink-0">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * One Happy Moment
