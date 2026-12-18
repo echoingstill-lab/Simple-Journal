@@ -1,4 +1,4 @@
-import { AccountForm } from './AccountForm';
+import { AccountForm, AccountSettings } from './AccountForm';
 import React, { useEffect, useRef, useState } from 'react';
 import { cloud, type Account as User } from '../cloud';
 import {
@@ -276,6 +276,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                 </button>
               </div>
 
+              {cloud && <AccountSettings uid={user.uid} />}
               {localGuestEntryCount > 0 && (
                 <button
                   type="button"

@@ -13,6 +13,8 @@ import { useTheme } from './hooks/useTheme';
 import { AppView, InputMode, PencilTool } from './types/journal';
 import { getTodayDateKey } from './utils/dateUtils';
 
+const accountCallback = /(?:#|&)type=(signup|recovery|magiclink)(?:&|$)/.test(location.hash);
+
 // Keep landscape phones in typing mode, even when wider than 768px.
 const HANDWRITING_LAYOUT = '(min-width: 768px) and (min-height: 500px)';
 
@@ -70,7 +72,7 @@ function JournalView({
     useState<string>(() => getTodayDateKey());
   const [inputMode, setInputMode] = useState<InputMode>('type');
   const [pencilTool, setPencilTool] = useState<PencilTool>('pen');
-  const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isBackupOpen, setIsBackupOpen] = useState(Boolean(user && accountCallback));
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   useEffect(() => {
@@ -142,7 +144,7 @@ function JournalView({
           <button className="underline" onClick={() => journal.resolveConflict('remote')}>Keep cloud edits</button>
         </div>
       ) : syncStatus === 'error' && <p role="alert" className="text-center p-2">Cloud sync failed. Your changes are not synced.</p>}
-      <main className="flex-1 max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] w-full mx-auto flex flex-col gap-gutter-md px-gutter-sm sm:px-gutter-md py-gutter-md lg:px-gutter-lg lg:py-gutter-md">
+      <main className="flex-1 max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] w-full mx-auto flex flex-col gap-gutter-md journal-margins py-gutter-md lg:py-gutter-md">
         <div
           key={activeView}
           className="animate-view-in flex-1 flex flex-col gap-gutter-md"

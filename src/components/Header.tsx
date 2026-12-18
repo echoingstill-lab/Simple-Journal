@@ -103,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-20 bg-light-surface-container-low/95 dark:bg-dark-surface/95 backdrop-blur-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
       {/* Desktop & iPad Header */}
-      <div className="hidden md:block px-gutter-md lg:px-gutter-lg py-gutter-sm">
+      <div className="hidden md:block journal-margins py-gutter-sm">
         <div className="max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] mx-auto flex items-center justify-between gap-gutter-sm lg:gap-gutter-md flex-nowrap">
           {/* Left: Brand + Daily / Calendar View Tabs */}
           <div className="flex items-center gap-gutter-sm lg:gap-gutter-md shrink-0">
@@ -299,7 +299,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Mobile Header */}
-      <div className="md:hidden px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+      <div className="md:hidden journal-margins py-gutter-sm flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between gap-gutter-sm">
           <button
             type="button"
@@ -469,7 +469,7 @@ export const Header: React.FC<HeaderProps> = ({
         aria-atomic="true"
         className="pointer-events-none absolute inset-x-0 top-full z-30"
       >
-        <div className="max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] mx-auto px-gutter-sm sm:px-gutter-md lg:px-gutter-lg pt-2 flex justify-end">
+        <div className="max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] mx-auto journal-margins pt-2 flex justify-end">
           <div
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border shadow-sm backdrop-blur-sm font-label text-label-sm whitespace-nowrap transition-[opacity,transform] duration-200 ease-out ${
               saveState === 'idle'

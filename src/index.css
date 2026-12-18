@@ -264,3 +264,15 @@ textarea:focus {
 :root.dark {
   color-scheme: dark;
 }
+
+.journal-margins {
+  --edge: clamp(14px, 4.5vw, 20px);
+  padding-left: max(var(--edge), env(safe-area-inset-left));
+  padding-right: max(var(--edge), env(safe-area-inset-right));
+}
+@media (min-width: 640px) {
+  .journal-margins { --edge: clamp(24px, 3.5vw, 36px); }
+}
+@media (min-width: 1280px) {
+  .journal-margins { --edge: 24px; }
+}
