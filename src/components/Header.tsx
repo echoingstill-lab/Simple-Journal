@@ -8,7 +8,7 @@ import {
   Cloud,
   CloudOff,
   Database,
-  HelpCircle,
+  BookMarked,
   Keyboard,
   Moon,
   PenTool,
@@ -125,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${
                   activeView === 'calendar' ? 'translate-x-full' : 'translate-x-0'
                 }`}
               />
@@ -162,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${
                     isPencil ? 'translate-x-full' : 'translate-x-0'
                   }`}
                 />
@@ -205,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest border border-light-outline-variant dark:border-dark-outline-variant shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${themeTranslateClass}`}
+                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest border border-light-outline-variant dark:border-dark-outline-variant shadow-xs transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${themeTranslateClass}`}
               />
               <button
                 type="button"
@@ -292,7 +292,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="Quick Guide"
               className={`inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high ${tactileMotion} shrink-0`}
             >
-              <HelpCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <BookMarked className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -322,7 +322,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-label="Quick Guide"
               className={`w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface ${tactileMotion}`}
             >
-              <HelpCircle className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <BookMarked className="w-[15px] h-[15px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
             </button>
 
             <button
@@ -354,7 +354,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/3)] rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest border border-light-outline-variant dark:border-dark-outline-variant shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${themeTranslateClass}`}
+                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/3)] rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-highest border border-light-outline-variant dark:border-dark-outline-variant shadow-xs transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${themeTranslateClass}`}
               />
               <button
                 type="button"
@@ -392,7 +392,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${
                 activeView === 'calendar' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -426,7 +426,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-light-primary dark:bg-dark-primary shadow-xs transition-transform duration-[360ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${
                   isPencil ? 'translate-x-full' : 'translate-x-0'
                 }`}
               />

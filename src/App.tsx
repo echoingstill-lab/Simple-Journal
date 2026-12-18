@@ -11,6 +11,9 @@ import { useTheme } from './hooks/useTheme';
 import { AppView, InputMode, PencilTool } from './types/journal';
 import { getTodayDateKey } from './utils/dateUtils';
 
+// Keep landscape phones in typing mode, even when wider than 768px.
+const HANDWRITING_LAYOUT = '(min-width: 768px) and (min-height: 500px)';
+
 export default function App() {
   const { themeMode, setThemeMode } = useTheme();
   const { user, authReady, authBusy, authError, signInWithGoogle, signOutUser } =
@@ -58,7 +61,21 @@ export default function App() {
     }
   }, [authReady, user, activeView, calendarSelectedDateKey, loadDateIfNeeded]);
 
-  const canHandwrite = true;
+  const [canHandwrite, setCanHandwrite] = useState(
+    () => window.matchMedia(HANDWRITING_LAYOUT).matches
+  );
+
+  useEffect(() => {
+    const layout = window.matchMedia(HANDWRITING_LAYOUT);
+    const updateLayout = () => {
+      setCanHandwrite(layout.matches);
+      if (!layout.matches) setInputMode('type');
+    };
+    updateLayout();
+    layout.addEventListener('change', updateLayout);
+    return () => layout.removeEventListener('change', updateLayout);
+  }, []);
+
   const activeEntry = getEntry(activeDateKey);
 
   const handleOpenDayInJournal = (dateKey: string) => {

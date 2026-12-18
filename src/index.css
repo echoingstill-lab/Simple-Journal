@@ -239,7 +239,7 @@ textarea:focus {
 }
 
 .animate-view-in {
-  animation: aurora-view-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: aurora-view-in 320ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
