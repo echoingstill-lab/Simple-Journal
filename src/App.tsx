@@ -1,4 +1,6 @@
 import { cloud } from './cloud';
+import { AuroraLogo } from './components/AuroraLogo';
+import { AccountForm } from './components/AccountForm';
 import { useCloudJournal } from './hooks/useCloudJournal';
 import { useEffect, useState } from 'react';
 import { CalendarView } from './components/CalendarView';
@@ -21,12 +23,39 @@ const HANDWRITING_LAYOUT = '(min-width: 768px) and (min-height: 500px)';
 export default function App() {
   const session = useAuth();
   if (!session.authReady) return <main role="status">Loading journal…</main>;
-  // A change of identity must discard the old view, callbacks and in-memory edits.
-  if (cloud && session.user) return <CloudSession key={session.user.uid} session={session} uid={session.user.uid} />;
-  return <JournalSession key={session.user ? 'user-' + session.user.uid : 'guest'} {...session} />;
+  if (!session.user) return <Welcome session={session} />;
+  // Mount journal storage only for the active account.
+  if (cloud) return <CloudSession key={session.user.uid} session={session} uid={session.user.uid} />;
+  return <JournalSession key={session.user.uid} {...session} />;
 }
 
 type Session = ReturnType<typeof useAuth>;
+
+function Welcome({ session }: { session: Session }) {
+  useTheme();
+  return (
+    <main className="flex min-h-dvh bg-light-background px-5 py-8 text-light-on-surface dark:bg-dark-background dark:text-dark-on-surface">
+      <section aria-labelledby="welcome-title" className="m-auto w-full max-w-sm rounded-3xl border border-light-outline-variant bg-light-surface-bright p-6 shadow-sm sm:p-8 dark:border-dark-outline-variant dark:bg-dark-surface-container">
+        <h1 id="welcome-title" className="flex items-center justify-center gap-2 font-display text-3xl">
+          <AuroraLogo /> Aurora
+        </h1>
+        <p className="my-5 text-center text-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Sign in to write in your private journal and sync across devices.
+        </p>
+        {cloud ? <AccountForm /> : (
+          <>
+            <button type="button" disabled={session.authBusy} onClick={session.signInWithGoogle}
+              className="w-full rounded-full bg-light-primary px-4 py-2 text-light-on-primary disabled:opacity-60">
+              {session.authBusy ? 'Signing in…' : 'Sign in with Google'}
+            </button>
+            {session.authError && <p role="alert">{session.authError}</p>}
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+
 function CloudSession({ session, uid }: { session: Session; uid: string }) {
   const journal = useCloudJournal(uid);
   if (!journal.ready) return <main role="status">Opening journal…</main>;
