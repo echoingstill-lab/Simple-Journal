@@ -74,7 +74,7 @@ export function AccountForm() {
             email, password, options: { emailRedirectTo: redirectTo, data: { requested_username: username } },
           });
           if (!error || error.code === 'user_already_exists' || error.code === 'email_exists') {
-            setMessage('Check your email to verify a new account and confirm your username. Already used this email? Choose Forgot password? to set up access.');
+            setMessage('Check your email to verify a new account and confirm your username.\nAlready used this email? Choose Forgot password? to set up access.');
           } else if (error.status === 429) {
             setMessage('Too many requests. Check your inbox and try again later.');
           } else if (!error.status || error.name === 'AuthRetryableFetchError') {
@@ -99,7 +99,7 @@ export function AccountForm() {
       {mode !== 'recover' && <Password login={login} />}
       {hint('password', login ? 'Enter your password.' : 'Use at least 8 characters for your password.')}
       <button type="submit" className={action} disabled={busy}>{busy ? 'Please wait…' : titles[mode]}</button>
-      {message && <p ref={feedback} role="status" className="rounded-md border border-current p-3">{message}</p>}
+      {message && <p ref={feedback} role="status" className="whitespace-pre-line rounded-md border border-current p-3">{message}</p>}
       <div className="flex flex-wrap justify-between gap-2">
         {(login ? ['register', 'recover'] as const : mode === 'register' ? ['login', 'recover'] as const : ['login'] as const).map(next =>
           <button key={next} type="button" disabled={busy} className="underline underline-offset-4"
