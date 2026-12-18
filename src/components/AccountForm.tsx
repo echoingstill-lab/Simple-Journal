@@ -70,11 +70,16 @@ export function AccountForm() {
           const result = await cloud.auth.setSession(data);
           if (result.error) setMessage('Please sign in again.');
         } else if (mode === 'register') {
-          const { error } = await cloud.auth.signUp({
+          const { data, error } = await cloud.auth.signUp({
             email, password, options: { emailRedirectTo: redirectTo, data: { requested_username: username } },
           });
-          if (!error || error.code === 'user_already_exists' || error.code === 'email_exists') {
-            setMessage('Check your email to verify a new account and confirm your username.\nAlready used this email? Choose Forgot password? to set up access.');
+          // Supabase can return a successful response with no identities for a duplicate signup.
+          if (error?.code === 'user_already_exists' || error?.code === 'email_exists' ||
+              (!error && !data.session && data.user?.identities?.length === 0)) {
+            setMode('login');
+            setMessage('This email is already registered. Sign in with your username and password.\nNever set a username or password? Select “Forgot password?” below.');
+          } else if (!error) {
+            setMessage('Check your email to verify your account and confirm your username.');
           } else if (error.status === 429) {
             setMessage('Too many requests. Check your inbox and try again later.');
           } else if (!error.status || error.name === 'AuthRetryableFetchError') {
