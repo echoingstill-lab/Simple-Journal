@@ -330,9 +330,9 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
       {/* Combined Two-Column Daily Journal Spread (Landscape / Desktop) & Stacked Sheet (Mobile) */}
       <section className="flex-1 flex flex-col">
-        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm sm:p-gutter-md lg:p-gutter-lg grid grid-cols-1 relative md:grid-cols-2 md:grid-rows-[auto_auto_auto_1fr] gap-gutter-md lg:gap-gutter-lg md:gap-x-8 lg:gap-x-12 items-stretch md:before:absolute md:before:inset-y-gutter-md lg:before:inset-y-gutter-lg md:before:left-1/2 md:before:border-l md:before:border-light-outline-variant md:dark:before:border-dark-outline-variant">
+        <article className="flex-1 rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm sm:p-gutter-md lg:p-gutter-lg grid grid-cols-1 relative md:grid-cols-2 md:grid-rows-[repeat(7,auto)_1fr] gap-gutter-md lg:gap-gutter-lg md:gap-x-8 lg:gap-x-12 items-stretch md:before:absolute md:before:inset-y-gutter-md lg:before:inset-y-gutter-lg md:before:left-1/2 md:before:border-l md:before:border-light-outline-variant md:dark:before:border-dark-outline-variant">
           {/* Left Column: DATE, WEEKDAY, MEALS & MEDS + * What I Did Today */}
-          <div className="min-w-0 flex flex-col md:grid md:row-span-4 md:grid-rows-subgrid gap-gutter-md lg:gap-gutter-lg">
+          <div className="min-w-0 flex flex-col md:grid md:row-span-8 md:grid-rows-subgrid gap-gutter-md lg:gap-gutter-lg">
             {/* DATE / WEEKDAY Header (Desktop / iPad Spread) */}
             <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs shrink-0">
               <div className="flex items-baseline gap-gutter-sm min-w-0">
@@ -372,7 +372,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </header>
 
             {/* MEALS & MEDS Table */}
-            <div className="shrink-0 border-t border-b border-light-outline dark:border-dark-outline flex flex-col">
+            <div className="shrink-0 border-t border-light-outline dark:border-dark-outline flex flex-col md:grid md:row-span-5 md:grid-rows-subgrid md:gap-y-0">
               {/* Table Header */}
               <div className="grid grid-cols-[56px_minmax(0,1.2fr)_minmax(108px,0.95fr)] sm:grid-cols-[62px_minmax(0,1.25fr)_minmax(122px,0.95fr)] md:grid-cols-[62px_minmax(0,1.2fr)_minmax(120px,0.95fr)] lg:grid-cols-[70px_minmax(0,1.3fr)_minmax(154px,1fr)] border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
                 <div />
@@ -422,7 +422,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                     className={`grid grid-cols-[56px_minmax(0,1.2fr)_minmax(108px,0.95fr)] sm:grid-cols-[62px_minmax(0,1.25fr)_minmax(122px,0.95fr)] md:grid-cols-[62px_minmax(0,1.2fr)_minmax(120px,0.95fr)] lg:grid-cols-[70px_minmax(0,1.3fr)_minmax(154px,1fr)] ${
                       !isLast
                         ? 'border-b border-light-outline-variant dark:border-dark-outline-variant'
-                        : ''
+                        : 'border-b border-light-outline dark:border-dark-outline'
                     } py-gutter-sm lg:py-gutter-md items-start`}
                   >
                     <div className="pt-0.5 pr-1 min-w-0">
@@ -554,37 +554,45 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             </div>
           </div>
 
-          {/* Right Column: * Gratitude Journal 01-05 + * One Happy Moment */}
-          <div className="min-w-0 flex flex-col md:grid md:row-span-4 md:grid-rows-subgrid gap-gutter-md lg:gap-gutter-lg">
-            {/* * Gratitude Journal (01-05) */}
-            <div className="md:row-span-2 flex flex-col gap-gutter-sm min-w-0">
-              <div className="flex items-baseline justify-between gap-gutter-sm md:border-b md:border-light-outline-variant md:dark:border-dark-outline-variant md:pb-gutter-xs">
+          {/* Right Column: * Gratitude Journal 01-04 + * One Happy Moment */}
+          <div className="min-w-0 flex flex-col md:grid md:row-span-8 md:grid-rows-subgrid gap-gutter-md lg:gap-gutter-lg">
+            {/* * Gratitude Journal (01-04) */}
+            <div className="md:row-span-6 flex flex-col gap-gutter-sm min-w-0 md:grid md:grid-rows-subgrid md:gap-y-0">
+              <div className="flex items-baseline justify-between gap-gutter-sm md:row-span-2 md:items-center md:border-b md:border-light-outline-variant md:dark:border-dark-outline-variant">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * Gratitude Journal
                 </h2>
                 <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                  01-05
+                  01-04
                 </span>
               </div>
 
-              <div className="flex flex-col gap-gutter-md md:flex-1 md:gap-0 pt-gutter-xs">
-                {entry.gratitude.map((val, idx) => {
+              <div className="flex flex-col gap-gutter-md pt-gutter-xs md:pt-0 md:grid md:row-span-4 md:grid-rows-subgrid md:gap-y-0">
+                {entry.gratitude.slice(0, 4).map((val, idx) => {
                   const num = String(idx + 1).padStart(2, '0');
                   return (
                     <div
                       key={num}
-                      className="flex items-start gap-gutter-sm md:gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs md:grow md:items-center md:py-gutter-sm min-w-0"
+                      className="flex items-start gap-gutter-sm md:gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs md:items-center md:py-gutter-sm md:last:border-light-outline md:dark:last:border-dark-outline min-w-0"
                     >
                       <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums pt-[3px] md:pt-0 shrink-0">
                         {num}
                       </span>
-                      <AutoResizeTextarea
-                        value={val}
-                        onChange={(e) => onChangeGratitude(idx, e.target.value)}
-                        placeholder={`Add gratitude ${num}...`}
-                        aria-label={`Gratitude ${num}`}
-                        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
-                      />
+                      <div className="flex-1 min-w-0">
+                        <AutoResizeTextarea
+                          value={val}
+                          onChange={(e) => onChangeGratitude(idx, e.target.value)}
+                          placeholder={`Add gratitude ${num}...`}
+                          aria-label={`Gratitude ${num}`}
+                          className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
+                        />
+                        {idx === 3 && entry.gratitude[4]?.trim() && (
+                          <details className="mt-gutter-xs text-body-sm">
+                            <summary className="cursor-pointer">Previous fifth entry</summary>
+                            <p className="whitespace-pre-wrap break-words">{entry.gratitude[4]}</p>
+                          </details>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
