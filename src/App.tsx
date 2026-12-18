@@ -67,9 +67,20 @@ function JournalView({
   } = journal;
 
   const [activeView, setActiveView] = useState<AppView>('daily');
-  const [activeDateKey, setActiveDateKey] = useState<string>(() => getTodayDateKey());
+  const dateStorageKey = 'aurora-open-day:' + (user ? 'user-' + user.uid : 'guest');
+  const [activeDateKey, setActiveDateKey] = useState(() => {
+    try {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      const previous = sessionStorage.getItem(dateStorageKey);
+      if (nav?.type === 'reload' && previous && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(previous)) return previous;
+    } catch { /* Storage may be blocked in private browsing. */ }
+    return getTodayDateKey();
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem(dateStorageKey, activeDateKey); } catch { /* Optional UI state. */ }
+  }, [dateStorageKey, activeDateKey]);
   const [calendarSelectedDateKey, setCalendarSelectedDateKey] =
-    useState<string>(() => getTodayDateKey());
+    useState(activeDateKey);
   const [inputMode, setInputMode] = useState<InputMode>('type');
   const [pencilTool, setPencilTool] = useState<PencilTool>('pen');
   const [isBackupOpen, setIsBackupOpen] = useState(Boolean(user && accountCallback));

@@ -6,6 +6,8 @@ import type { AuroraStoreData, DefaultMedLabels } from '../types/journal';
 import { applyDays, changedDays, reconcile, type Snapshot, type Draft } from '../sync';
 import { loadGuestStore, useJournalActions, type SyncStatus, type SaveState } from './useJournalStore';
 
+type SavedDraft = Draft & { savedAt?: number };
+
 const empty: AuroraStoreData = { entries: {}, defaultMedLabels: INITIAL_MED_LABELS };
 const initial: Snapshot = { revision: 0, content: empty };
 const noop = () => {};
@@ -35,19 +37,27 @@ export function useCloudJournal(uid: string) {
   const busy = useRef(false);
   const pending = useRef(false);
   const localWrite = useRef(Promise.resolve());
+  const uncommitted = useRef<SavedDraft | null>(null);
+  const recoveryKey = 'aurora-reload:' + key;
   const timer = useRef(0);
   const saved = useRef(0);
   const run = useRef(noop);
 
   const persist = useCallback(() => {
-    const draft: Draft = { base: base.current, local: current.current };
+    const draft: SavedDraft = { base: base.current, local: current.current, savedAt: Date.now() };
+    uncommitted.current = draft;
     localWrite.current = localWrite.current.then(async () => {
+      if (uncommitted.current !== draft) return;
       const db = await cache();
       try { await db.put('drafts', draft, key); } finally { db.close(); }
+      if (uncommitted.current === draft) {
+        uncommitted.current = null;
+        try { sessionStorage.removeItem(recoveryKey); } catch { /* Storage blocked. */ }
+      }
     }).catch(() => {
       if (alive.current) warn('Device storage unavailable. Keep this page open and export a backup.');
     });
-  }, [key]);
+  }, [key, recoveryKey]);
 
   const change = useCallback((next: AuroraStoreData | ((s: AuroraStoreData) => AuroraStoreData)) => {
     current.current = typeof next === 'function' ? next(current.current) : next;
@@ -138,16 +148,37 @@ export function useCloudJournal(uid: string) {
     run.current = () => { void sync(); };
     const refresh = () => { if (alive.current && !document.hidden) run.current(); };
     const offline = () => setStatus('offline');
+    // Reload may cancel IndexedDB before commit. Keep a tab-local fallback.
+    const checkpoint = () => {
+      if (!uncommitted.current) return;
+      try { sessionStorage.setItem(recoveryKey, JSON.stringify(uncommitted.current)); }
+      catch { warn('Device storage full. Export a backup before leaving.'); }
+    };
+    const onVisibility = () => {
+      if (document.hidden) checkpoint();
+      else refresh();
+    };
     void (async () => {
       try {
         const db = await cache();
-        const data: Draft | undefined = await db.get('drafts', key);
+        let data: SavedDraft | undefined = await db.get('drafts', key);
         db.close();
         if (closed) return;
+        let recovered = false;
+        try {
+          const raw = sessionStorage.getItem(recoveryKey);
+          const fallback: SavedDraft | null = raw ? JSON.parse(raw) : null;
+          if (fallback?.local?.entries && fallback.base?.content?.entries &&
+              (fallback.savedAt ?? 0) > (data?.savedAt ?? 0)) {
+            data = fallback;
+            recovered = true;
+          }
+        } catch { /* Keep the durable copy if the temporary one is unavailable. */ }
         if (data) {
           base.current = data.base;
           current.current = data.local;
           render(data.local);
+          if (recovered) persist();
           pending.current = reconcile(data, data.base).changed;
         }
       } catch {
@@ -161,7 +192,8 @@ export function useCloudJournal(uid: string) {
     const interval = window.setInterval(refresh, 15000);
     window.addEventListener('online', refresh);
     window.addEventListener('offline', offline);
-    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pagehide', checkpoint);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       closed = true;
       alive.current = false;
@@ -170,9 +202,10 @@ export function useCloudJournal(uid: string) {
       clearTimeout(saved.current);
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', offline);
-      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pagehide', checkpoint);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [key, sync]);
+  }, [key, sync, persist, recoveryKey]);
 
   const actions = useJournalActions(store, current, change, noop, noop);
   return {

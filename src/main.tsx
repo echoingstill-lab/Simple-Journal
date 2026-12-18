@@ -5,7 +5,11 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
 if (import.meta.env.PROD) {
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    // Never navigate an active editor when another tab activates a worker.
+    onNeedReload: () => {},
+  });
 } else if ('serviceWorker' in navigator) {
   void navigator.serviceWorker
     .getRegistrations()
