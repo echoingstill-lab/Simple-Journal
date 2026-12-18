@@ -4,6 +4,7 @@ export const INITIAL_MED_LABELS: DefaultMedLabels = {
   am: 'Vit D',
   noon: 'Fish Oil',
   pm: 'Night',
+  bedtime: 'Bedtime',
 };
 
 export function createEmptyEntry(
@@ -16,6 +17,7 @@ export function createEmptyEntry(
       am: { source: null, text: '', medLabel: medLabels.am, medTaken: false },
       noon: { source: null, text: '', medLabel: medLabels.noon, medTaken: false },
       pm: { source: null, text: '', medLabel: medLabels.pm, medTaken: false },
+      bedtime: { source: null, text: '', medLabel: medLabels.bedtime, medTaken: false },
     },
     notes: '',
     gratitude: ['', '', '', '', ''],
@@ -47,6 +49,7 @@ export const SEED_ENTRIES: Record<string, DailyJournalEntry> = {
       am: { source: 'Home', text: 'Avocado toast', medLabel: 'Vit D', medTaken: true },
       noon: { source: 'Out', text: 'Pasta', medLabel: 'Fish Oil', medTaken: true },
       pm: { source: 'Home', text: 'Vegetable soup', medLabel: 'Night', medTaken: true },
+      bedtime: { source: 'Home', text: 'Chamomile tea', medLabel: 'Bedtime', medTaken: true },
     },
     notes:
       'Picked up a new dot-grid refill and tested fountain pen inks while mapping out December goals.',
@@ -69,6 +72,7 @@ export const SEED_ENTRIES: Record<string, DailyJournalEntry> = {
       am: { source: 'Home', text: 'Hot latte', medLabel: 'Vit D', medTaken: true },
       noon: { source: 'Out', text: 'Teishoku set', medLabel: 'Fish Oil', medTaken: true },
       pm: { source: 'Takeout', text: 'Salad bowl', medLabel: 'Night', medTaken: false },
+      bedtime: { source: null, text: 'Wind down & stretch', medLabel: 'Bedtime', medTaken: false },
     },
     notes:
       'Visited the bookbinding & paper craft exhibition at the museum and took layout notes.',
@@ -96,6 +100,7 @@ export const SEED_ENTRIES: Record<string, DailyJournalEntry> = {
         medLabel: 'Night',
         medTaken: true,
       },
+      bedtime: { source: 'Home', text: 'Warm water', medLabel: 'Bedtime', medTaken: true },
     },
     notes:
       'Wrapped up year-end tasks and swapped in a warm desk lamp for evening journaling.',
@@ -118,6 +123,7 @@ export const SEED_ENTRIES: Record<string, DailyJournalEntry> = {
       am: { source: 'Home', text: 'Soy milk & pastry', medLabel: 'Vit D', medTaken: true },
       noon: { source: 'Home', text: 'Tomato egg noodles', medLabel: 'Fish Oil', medTaken: true },
       pm: { source: 'Out', text: 'Hot pot', medLabel: 'Night', medTaken: true },
+      bedtime: { source: 'Home', text: 'Herbal tea', medLabel: 'Bedtime', medTaken: true },
     },
     notes: 'Weekend reset: fresh linen sheets and reorganized the bookshelf by color.',
     gratitude: [
@@ -139,6 +145,7 @@ export const SEED_ENTRIES: Record<string, DailyJournalEntry> = {
       am: { source: 'Home', text: 'Pour-over & croissant', medLabel: 'Vit D', medTaken: true },
       noon: { source: 'Takeout', text: 'Salmon poke bowl', medLabel: 'Fish Oil', medTaken: true },
       pm: { source: 'Out', text: 'Bistro dinner', medLabel: 'Night', medTaken: true },
+      bedtime: { source: null, text: 'Early lights out', medLabel: 'Bedtime', medTaken: true },
     },
     notes:
       'Dinner with friends in the old quarter, planning our spring trip to Kyoto and picking up vintage journal stickers.',
@@ -174,6 +181,12 @@ export const SEED_ENTRIES: Record<string, DailyJournalEntry> = {
         source: null,
         text: '',
         medLabel: 'Night',
+        medTaken: false,
+      },
+      bedtime: {
+        source: null,
+        text: '',
+        medLabel: 'Bedtime',
         medTaken: false,
       },
     },

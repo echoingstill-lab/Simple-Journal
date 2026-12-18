@@ -100,6 +100,7 @@ function sanitizeEntry(dateKey: string, raw: unknown): DailyJournalEntry {
       am: sanitizeMealSlot(rawMeals.am, base.meals.am),
       noon: sanitizeMealSlot(rawMeals.noon, base.meals.noon),
       pm: sanitizeMealSlot(rawMeals.pm, base.meals.pm),
+      bedtime: sanitizeMealSlot(rawMeals.bedtime, base.meals.bedtime),
     },
     notes: typeof obj.notes === 'string' ? obj.notes : '',
     gratitude,
@@ -116,7 +117,10 @@ export function buildBackupJson(store: AuroraStoreData): string {
     app: 'aurora-journal',
     version: 1,
     exportedAt: new Date().toISOString(),
-    defaultMedLabels: store.defaultMedLabels ?? INITIAL_MED_LABELS,
+    defaultMedLabels: {
+      ...INITIAL_MED_LABELS,
+      ...(store.defaultMedLabels ?? {}),
+    },
     entries: store.entries,
   };
   return JSON.stringify(payload, null, 2);
@@ -192,6 +196,10 @@ export function parseAndValidateBackup(
           ? m.noon.trim()
           : INITIAL_MED_LABELS.noon,
       pm: typeof m.pm === 'string' && m.pm.trim() ? m.pm.trim() : INITIAL_MED_LABELS.pm,
+      bedtime:
+        typeof m.bedtime === 'string' && m.bedtime.trim()
+          ? m.bedtime.trim()
+          : INITIAL_MED_LABELS.bedtime,
     };
   }
 

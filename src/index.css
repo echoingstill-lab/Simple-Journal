@@ -6,14 +6,14 @@
   --color-light-on-primary: #FDF9F3;
   --color-light-primary-container: #E5D3BC;
   --color-light-on-primary-container: #4A3221;
-  --color-light-secondary: #8C6A4A;
-  --color-light-on-secondary: #FDF9F3;
-  --color-light-secondary-container: #E8DAC8;
-  --color-light-on-secondary-container: #4F3824;
-  --color-light-tertiary: #9A6B3B;
-  --color-light-on-tertiary: #FDF9F3;
-  --color-light-tertiary-container: #EFE1CE;
-  --color-light-on-tertiary-container: #5C3D1E;
+  --color-light-secondary: #3D6F5D;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #DCEBE4;
+  --color-light-on-secondary-container: #21483B;
+  --color-light-tertiary: #B4623C;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #F4E1D6;
+  --color-light-on-tertiary-container: #69341B;
   --color-light-error: #A8382B;
   --color-light-on-error: #FFFFFF;
   --color-light-error-container: #F7DFDA;
@@ -37,40 +37,40 @@
   --color-light-inverse-on-surface: #F7F1E7;
   --color-light-inverse-primary: #D8BE9E;
 
-  --color-dark-primary: #DFCDB4;
-  --color-dark-on-primary: #2B2117;
-  --color-dark-primary-container: #524436;
-  --color-dark-on-primary-container: #EFE3D0;
-  --color-dark-secondary: #CBB79E;
-  --color-dark-on-secondary: #2B2117;
-  --color-dark-secondary-container: #43382C;
-  --color-dark-on-secondary-container: #E7D8C5;
-  --color-dark-tertiary: #D49B72;
-  --color-dark-on-tertiary: #2B1B10;
-  --color-dark-tertiary-container: #4F3828;
-  --color-dark-on-tertiary-container: #F0D6C1;
-  --color-dark-error: #E29E95;
-  --color-dark-on-error: #3D1612;
-  --color-dark-error-container: #5C2822;
-  --color-dark-on-error-container: #F9DBD7;
-  --color-dark-background: #1E1A16;
-  --color-dark-on-background: #EFE7DA;
-  --color-dark-surface: #1E1A16;
-  --color-dark-surface-dim: #181411;
-  --color-dark-surface-bright: #3D352D;
-  --color-dark-surface-container-lowest: #181411;
-  --color-dark-surface-container-low: #241F1A;
-  --color-dark-surface-container: #2B251F;
-  --color-dark-surface-container-high: #342D26;
-  --color-dark-surface-container-highest: #40382F;
-  --color-dark-on-surface: #EFE7DA;
-  --color-dark-surface-variant: #473F36;
-  --color-dark-on-surface-variant: #C7BCAE;
-  --color-dark-outline: #8C8072;
-  --color-dark-outline-variant: #473E35;
-  --color-dark-inverse-surface: #EFE7DA;
-  --color-dark-inverse-on-surface: #2B251F;
-  --color-dark-inverse-primary: #7A6248;
+  --color-dark-primary: #E4E6EC;
+  --color-dark-on-primary: #16181D;
+  --color-dark-primary-container: #343844;
+  --color-dark-on-primary-container: #E4E7F0;
+  --color-dark-secondary: #5FC49E;
+  --color-dark-on-secondary: #0D261D;
+  --color-dark-secondary-container: #1D382F;
+  --color-dark-on-secondary-container: #B8EED9;
+  --color-dark-tertiary: #E5946B;
+  --color-dark-on-tertiary: #2C160C;
+  --color-dark-tertiary-container: #3E271E;
+  --color-dark-on-tertiary-container: #F7CDB8;
+  --color-dark-error: #F08A82;
+  --color-dark-on-error: #3A1210;
+  --color-dark-error-container: #4D2220;
+  --color-dark-on-error-container: #FAD7D4;
+  --color-dark-background: #131417;
+  --color-dark-on-background: #ECEEF2;
+  --color-dark-surface: #131417;
+  --color-dark-surface-dim: #0E0F12;
+  --color-dark-surface-bright: #343740;
+  --color-dark-surface-container-lowest: #18191D;
+  --color-dark-surface-container-low: #1C1D22;
+  --color-dark-surface-container: #212228;
+  --color-dark-surface-container-high: #282A31;
+  --color-dark-surface-container-highest: #31333B;
+  --color-dark-on-surface: #ECEEF2;
+  --color-dark-surface-variant: #2E3038;
+  --color-dark-on-surface-variant: #A3A7B3;
+  --color-dark-outline: #6E7382;
+  --color-dark-outline-variant: #32353E;
+  --color-dark-inverse-surface: #ECEEF2;
+  --color-dark-inverse-on-surface: #18191D;
+  --color-dark-inverse-primary: #525B70;
 
   --radius-sm: 6px;
   --radius: 10px;
@@ -164,7 +164,7 @@
 }
 
 .dark .paper-dot-grid {
-  background-image: radial-gradient(circle, rgba(239, 231, 218, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(226, 230, 240, 0.13) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -175,6 +175,86 @@ canvas.handwriting-layer {
 input:focus,
 textarea:focus {
   outline: none;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@keyframes aurora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes aurora-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes aurora-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aurora-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-dock-in {
+  animation: aurora-fade-up 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: aurora-modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: aurora-backdrop-in 180ms ease-out both;
+}
+
+.animate-view-in {
+  animation: aurora-view-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dock-in,
+  .animate-modal-in,
+  .animate-backdrop-in,
+  .animate-view-in {
+    animation: none;
+  }
+
+  button,
+  [role="button"] {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
 }
 
 :root {

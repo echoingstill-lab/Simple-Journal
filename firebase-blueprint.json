@@ -14,7 +14,7 @@
         },
         "defaultMedLabels": {
           "type": "object",
-          "description": "Default medication labels for AM, NOON, and PM slots."
+          "description": "Default medication labels for AM, NOON, PM, and BEDTIME slots."
         },
         "createdAt": {
           "type": "string",
@@ -50,7 +50,7 @@
         },
         "meals": {
           "type": "object",
-          "description": "Meal and medication records for am, noon, and pm slots."
+          "description": "Meal and medication records for am, noon, pm, and bedtime slots."
         },
         "notes": {
           "type": "string",

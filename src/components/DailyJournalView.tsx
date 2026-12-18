@@ -66,7 +66,15 @@ const MEAL_ROWS: {
   { key: 'am', label: 'AM', placeholder: 'Required · Log breakfast...', ariaLabel: 'Breakfast' },
   { key: 'noon', label: 'NOON', placeholder: 'Required · Log lunch...', ariaLabel: 'Lunch' },
   { key: 'pm', label: 'PM', placeholder: 'Required · Log dinner...', ariaLabel: 'Dinner' },
+  {
+    key: 'bedtime',
+    label: 'BEDTIME',
+    placeholder: 'Optional · Tea, snack, or status...',
+    ariaLabel: 'Bedtime',
+  },
 ];
+
+const CORE_MEAL_KEYS: MealSlotKey[] = ['am', 'noon', 'pm'];
 
 const MEAL_SOURCES: Exclude<MealSource, null>[] = ['Home', 'Takeout', 'Out'];
 
@@ -176,14 +184,15 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   };
 
   const isPencil = canHandwrite && inputMode === 'pencil';
+  const tactileMotion =
+    'transition-[transform,background-color,color,border-color,opacity,box-shadow] duration-state-change ease-state-change active:scale-[0.97] disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60';
   const slashDate = formatSlashDate(dateKey);
   const weekdayFull = getWeekdayFull(dateKey);
   const weekdayShort = getWeekdayShort(dateKey);
   const isToday = dateKey === getTodayDateKey();
-  const loggedMealsCount = MEAL_ROWS.filter(
-    (r) =>
-      Boolean(entry.meals[r.key].text.trim()) ||
-      entry.meals[r.key].source !== null
+  const loggedMealsCount = CORE_MEAL_KEYS.filter(
+    (key) =>
+      Boolean(entry.meals[key].text.trim()) || entry.meals[key].source !== null
   ).length;
 
   return (
@@ -196,7 +205,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             onClick={() => onSelectDateKey(shiftDateKey(dateKey, -1))}
             aria-label="Previous day"
             title="Previous day"
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+            className={`w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high ${tactileMotion}`}
           >
             <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -218,7 +227,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             onClick={() => onSelectDateKey(shiftDateKey(dateKey, 1))}
             aria-label="Next day"
             title="Next day"
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors"
+            className={`w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high ${tactileMotion}`}
           >
             <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -248,7 +257,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             <button
               type="button"
               onClick={onJumpToday}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity duration-state-change whitespace-nowrap"
+              className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap`}
             >
               <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="font-label text-label-sm">Back to Today</span>
@@ -258,7 +267,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           <button
             type="button"
             onClick={onOpenCalendar}
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-secondary-container/75 dark:bg-dark-secondary-container/75 text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/25 dark:border-dark-secondary/25 hover:bg-light-secondary-container dark:hover:bg-dark-secondary-container transition-colors duration-state-change whitespace-nowrap"
+            className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-secondary-container/75 dark:bg-dark-secondary-container/75 text-light-on-secondary-container dark:text-dark-on-secondary-container border border-light-secondary/25 dark:border-dark-secondary/25 hover:bg-light-secondary-container dark:hover:bg-dark-secondary-container ${tactileMotion} whitespace-nowrap`}
           >
             <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-label text-label-sm">Pick Past Date</span>
@@ -273,7 +282,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             type="button"
             onClick={() => onSelectDateKey(shiftDateKey(dateKey, -1))}
             aria-label="Previous day"
-            className="w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+            className={`w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface ${tactileMotion} shrink-0`}
           >
             <ChevronLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -284,7 +293,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             type="button"
             onClick={() => onSelectDateKey(shiftDateKey(dateKey, 1))}
             aria-label="Next day"
-            className="w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+            className={`w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface ${tactileMotion} shrink-0`}
           >
             <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -303,7 +312,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             <button
               type="button"
               onClick={onJumpToday}
-              className="px-2 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm whitespace-nowrap"
+              className={`px-2 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-label text-label-sm ${tactileMotion} whitespace-nowrap`}
             >
               Today
             </button>
@@ -311,7 +320,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           <button
             type="button"
             onClick={onOpenCalendar}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm whitespace-nowrap"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm ${tactileMotion} whitespace-nowrap`}
           >
             <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Past</span>
@@ -365,7 +374,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             {/* MEALS & MEDS Table */}
             <div className="shrink-0 border-t border-b border-light-outline dark:border-dark-outline flex flex-col">
               {/* Table Header */}
-              <div className="grid grid-cols-[42px_minmax(0,1.2fr)_minmax(114px,0.95fr)] sm:grid-cols-[46px_minmax(0,1.25fr)_minmax(128px,0.95fr)] md:grid-cols-[46px_minmax(0,1.2fr)_minmax(126px,0.95fr)] lg:grid-cols-[54px_minmax(0,1.3fr)_minmax(160px,1fr)] border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
+              <div className="grid grid-cols-[56px_minmax(0,1.2fr)_minmax(108px,0.95fr)] sm:grid-cols-[62px_minmax(0,1.25fr)_minmax(122px,0.95fr)] md:grid-cols-[62px_minmax(0,1.2fr)_minmax(120px,0.95fr)] lg:grid-cols-[70px_minmax(0,1.3fr)_minmax(154px,1fr)] border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
                 <div />
                 <div className="pl-gutter-xs sm:pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1.5 min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -410,7 +419,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 return (
                   <div
                     key={row.key}
-                    className={`grid grid-cols-[42px_minmax(0,1.2fr)_minmax(114px,0.95fr)] sm:grid-cols-[46px_minmax(0,1.25fr)_minmax(128px,0.95fr)] md:grid-cols-[46px_minmax(0,1.2fr)_minmax(126px,0.95fr)] lg:grid-cols-[54px_minmax(0,1.3fr)_minmax(160px,1fr)] ${
+                    className={`grid grid-cols-[56px_minmax(0,1.2fr)_minmax(108px,0.95fr)] sm:grid-cols-[62px_minmax(0,1.25fr)_minmax(122px,0.95fr)] md:grid-cols-[62px_minmax(0,1.2fr)_minmax(120px,0.95fr)] lg:grid-cols-[70px_minmax(0,1.3fr)_minmax(154px,1fr)] ${
                       !isLast
                         ? 'border-b border-light-outline-variant dark:border-dark-outline-variant'
                         : ''
@@ -431,10 +440,10 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                               key={src}
                               type="button"
                               onClick={() => onToggleMealSource(row.key, src)}
-                              className={`px-2 md:px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm transition-colors whitespace-nowrap shrink-0 ${
+                              className={`px-2 md:px-gutter-sm py-0.5 rounded-full border font-label text-label-sm ${tactileMotion} whitespace-nowrap shrink-0 ${
                                 active
-                                  ? 'bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container'
-                                  : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                                  ? 'border-light-secondary/45 dark:border-dark-secondary/45 bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container shadow-2xs'
+                                  : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container/80 dark:hover:bg-dark-surface-container-high/80'
                               }`}
                             >
                               {src}
@@ -490,13 +499,19 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         onClick={() => onToggleMedTaken(row.key)}
                         aria-pressed={slot.medTaken}
                         aria-label={`${row.label} Meds (${slot.medLabel})`}
-                        className={`mt-0.5 w-5 h-5 rounded-full border border-light-outline dark:border-dark-outline flex items-center justify-center transition-colors shrink-0 ${
+                        className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-state-change ease-state-change active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary/60 dark:focus-visible:ring-dark-secondary/60 shrink-0 ${
                           slot.medTaken
-                            ? 'bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary'
-                            : 'text-transparent'
+                            ? 'border-light-secondary dark:border-dark-secondary bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary'
+                            : 'border-light-outline dark:border-dark-outline text-transparent hover:border-light-secondary dark:hover:border-dark-secondary hover:bg-light-secondary-container/40 dark:hover:bg-dark-secondary-container/40'
                         }`}
                       >
-                        <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                        <Check
+                          className={`w-3.5 h-3.5 shrink-0 transition-[transform,opacity] duration-state-change ease-state-change ${
+                            slot.medTaken ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                          }`}
+                          strokeWidth={2.5}
+                          aria-hidden="true"
+                        />
                       </button>
                     </div>
                   </div>
@@ -555,12 +570,6 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
               <div className="flex flex-col gap-gutter-md md:gap-gutter-sm lg:gap-gutter-md pt-gutter-xs">
                 {entry.gratitude.map((val, idx) => {
                   const num = String(idx + 1).padStart(2, '0');
-                  const ordinalLabel =
-                    idx === 3
-                      ? "Add a 4th thing you're grateful for..."
-                      : idx === 4
-                        ? "Add a 5th thing you're grateful for..."
-                        : `Add gratitude ${num}...`;
                   return (
                     <div
                       key={num}
@@ -572,7 +581,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       <AutoResizeTextarea
                         value={val}
                         onChange={(e) => onChangeGratitude(idx, e.target.value)}
-                        placeholder={ordinalLabel}
+                        placeholder={`Add gratitude ${num}...`}
                         aria-label={`Gratitude ${num}`}
                         className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
                       />
@@ -624,49 +633,55 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
         <div
           role="toolbar"
           aria-label="Pencil Tools"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-gutter-xs md:gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant"
+          className="animate-dock-in fixed bottom-5 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-24px)] flex items-center gap-1 sm:gap-gutter-xs md:gap-gutter-sm px-2.5 sm:px-gutter-md py-gutter-xs sm:py-gutter-sm rounded-full bg-light-surface-container-high/95 dark:bg-dark-surface-container-high/95 backdrop-blur-sm border border-light-outline-variant dark:border-dark-outline-variant shadow-md"
         >
           <button
             type="button"
+            title="Pen"
+            aria-label="Pen"
             onClick={() => onChangePencilTool('pen')}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-sm py-gutter-xs rounded-full ${tactileMotion} whitespace-nowrap shrink-0 ${
               pencilTool === 'pen'
-                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest/60'
             }`}
           >
             <Pen className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="font-label text-label-sm">Pen</span>
+            <span className="hidden sm:inline font-label text-label-sm">Pen</span>
           </button>
 
           <button
             type="button"
+            title="Highlighter"
+            aria-label="Highlighter"
             onClick={() => onChangePencilTool('highlighter')}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-sm py-gutter-xs rounded-full ${tactileMotion} whitespace-nowrap shrink-0 ${
               pencilTool === 'highlighter'
-                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest/60'
             }`}
           >
             <Highlighter className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="font-label text-label-sm">Highlighter</span>
+            <span className="hidden sm:inline font-label text-label-sm">Highlighter</span>
           </button>
 
           <button
             type="button"
+            title="Eraser"
+            aria-label="Eraser"
             onClick={() => onChangePencilTool('eraser')}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-sm py-gutter-xs rounded-full ${tactileMotion} whitespace-nowrap shrink-0 ${
               pencilTool === 'eraser'
-                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
-                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
+                ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-xs'
+                : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest/60'
             }`}
           >
             <Eraser className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="font-label text-label-sm">Eraser</span>
+            <span className="hidden sm:inline font-label text-label-sm">Eraser</span>
           </button>
 
           <span
-            className="w-px h-5 bg-light-outline-variant dark:bg-dark-outline-variant"
+            className="w-px h-5 bg-light-outline-variant dark:bg-dark-outline-variant shrink-0"
             aria-hidden="true"
           />
 
@@ -675,31 +690,34 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             onClick={handleUndoStroke}
             disabled={!canUndoStroke}
             title="Undo last stroke"
-            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+            aria-label="Undo last stroke"
+            className={`inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-sm py-gutter-xs rounded-full ${tactileMotion} whitespace-nowrap shrink-0 ${
               canUndoStroke
                 ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest'
                 : 'text-light-outline/50 dark:text-dark-outline/50 cursor-not-allowed'
             }`}
           >
             <Undo2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="font-label text-label-sm">Undo</span>
+            <span className="hidden sm:inline font-label text-label-sm">Undo</span>
           </button>
 
           <button
             type="button"
             onClick={handleClearClick}
             disabled={!canUndoStroke}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full transition-colors whitespace-nowrap shrink-0 ${
+            title={confirmingClear ? 'Confirm clear strokes' : 'Clear strokes'}
+            aria-label={confirmingClear ? 'Confirm clear strokes' : 'Clear strokes'}
+            className={`sm:min-w-[92px] inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-sm py-gutter-xs rounded-full ${tactileMotion} whitespace-nowrap shrink-0 ${
               !canUndoStroke
                 ? 'text-light-outline/50 dark:text-dark-outline/50 cursor-not-allowed'
                 : confirmingClear
-                  ? 'bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error'
+                  ? 'bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error shadow-xs'
                   : 'text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container'
             }`}
           >
             <Trash2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="font-label text-label-sm">
-              {confirmingClear ? 'Tap to Clear' : 'Clear'}
+            <span className={`${confirmingClear ? 'inline' : 'hidden sm:inline'} font-label text-label-sm`}>
+              {confirmingClear ? 'Confirm?' : 'Clear'}
             </span>
           </button>
         </div>

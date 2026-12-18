@@ -27,12 +27,12 @@ function drawStrokeOnCtx(
   } else if (stroke.tool === 'highlighter') {
     ctx.globalCompositeOperation = 'source-over';
     ctx.strokeStyle = isDark
-      ? 'rgba(212, 155, 114, 0.32)'
+      ? 'rgba(125, 168, 255, 0.30)'
       : 'rgba(218, 185, 138, 0.48)';
     ctx.lineWidth = 14;
   } else {
     ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = isDark ? '#EFE7DA' : '#2C2218';
+    ctx.strokeStyle = isDark ? '#ECEEF2' : '#2C2218';
     const avgPressure =
       stroke.points.reduce((acc, p) => acc + p.pressure, 0) /
       stroke.points.length;

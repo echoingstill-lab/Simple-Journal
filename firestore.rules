@@ -33,11 +33,12 @@ service cloud.firestore {
 
     function isValidMedLabels(labels) {
       return labels is map
-        && labels.keys().hasAll(['am', 'noon', 'pm'])
-        && labels.keys().hasOnly(['am', 'noon', 'pm'])
+        && labels.keys().hasAll(['am', 'noon', 'pm', 'bedtime'])
+        && labels.keys().hasOnly(['am', 'noon', 'pm', 'bedtime'])
         && labels.am is string && labels.am.size() >= 1 && labels.am.size() <= 80
         && labels.noon is string && labels.noon.size() >= 1 && labels.noon.size() <= 80
-        && labels.pm is string && labels.pm.size() >= 1 && labels.pm.size() <= 80;
+        && labels.pm is string && labels.pm.size() >= 1 && labels.pm.size() <= 80
+        && labels.bedtime is string && labels.bedtime.size() >= 1 && labels.bedtime.size() <= 80;
     }
 
     function isValidMealSlot(slot) {
@@ -52,11 +53,12 @@ service cloud.firestore {
 
     function isValidMealsMap(meals) {
       return meals is map
-        && meals.keys().hasAll(['am', 'noon', 'pm'])
-        && meals.keys().hasOnly(['am', 'noon', 'pm'])
+        && meals.keys().hasAll(['am', 'noon', 'pm', 'bedtime'])
+        && meals.keys().hasOnly(['am', 'noon', 'pm', 'bedtime'])
         && isValidMealSlot(meals.am)
         && isValidMealSlot(meals.noon)
-        && isValidMealSlot(meals.pm);
+        && isValidMealSlot(meals.pm)
+        && isValidMealSlot(meals.bedtime);
     }
 
     function isValidGratitudeList(list) {

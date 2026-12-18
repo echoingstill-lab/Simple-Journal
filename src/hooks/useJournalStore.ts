@@ -43,8 +43,12 @@ const MAX_GRATITUDE_LEN = 500;
 const MAX_STROKES_PER_LAYER = 400;
 const MAX_POINTS_PER_STROKE = 2000;
 const WRITE_DEBOUNCE_MS = 1200;
+const LOCAL_SAVE_SETTLE_MS = 450;
+const SAVED_BADGE_HIDE_MS = 1800;
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'error';
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveTarget = 'local' | 'cloud' | 'offline';
 
 function normalizeStoredEntries(
   rawEntries: Record<string, unknown>,
@@ -62,13 +66,36 @@ function normalizeStoredEntries(
   return normalized;
 }
 
+function normalizeMedLabels(
+  raw?: Partial<DefaultMedLabels> | null
+): DefaultMedLabels {
+  return {
+    am:
+      typeof raw?.am === 'string' && raw.am.trim()
+        ? raw.am.trim().slice(0, MAX_MED_LABEL_LEN)
+        : INITIAL_MED_LABELS.am,
+    noon:
+      typeof raw?.noon === 'string' && raw.noon.trim()
+        ? raw.noon.trim().slice(0, MAX_MED_LABEL_LEN)
+        : INITIAL_MED_LABELS.noon,
+    pm:
+      typeof raw?.pm === 'string' && raw.pm.trim()
+        ? raw.pm.trim().slice(0, MAX_MED_LABEL_LEN)
+        : INITIAL_MED_LABELS.pm,
+    bedtime:
+      typeof raw?.bedtime === 'string' && raw.bedtime.trim()
+        ? raw.bedtime.trim().slice(0, MAX_MED_LABEL_LEN)
+        : INITIAL_MED_LABELS.bedtime,
+  };
+}
+
 function loadGuestStore(): AuroraStoreData {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AuroraStoreData>;
       if (parsed && typeof parsed.entries === 'object' && parsed.entries !== null) {
-        const medDefaults = parsed.defaultMedLabels ?? INITIAL_MED_LABELS;
+        const medDefaults = normalizeMedLabels(parsed.defaultMedLabels);
         return {
           entries: normalizeStoredEntries(
             parsed.entries as Record<string, unknown>,
@@ -93,7 +120,7 @@ function loadCloudCache(uid: string): AuroraStoreData {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AuroraStoreData>;
       if (parsed && typeof parsed.entries === 'object' && parsed.entries !== null) {
-        const medDefaults = parsed.defaultMedLabels ?? INITIAL_MED_LABELS;
+        const medDefaults = normalizeMedLabels(parsed.defaultMedLabels);
         return {
           entries: normalizeStoredEntries(
             parsed.entries as Record<string, unknown>,
@@ -143,6 +170,7 @@ function sanitizeEntryForCloud(
       am: clampMealSlot(entry.meals.am, medDefaults.am),
       noon: clampMealSlot(entry.meals.noon, medDefaults.noon),
       pm: clampMealSlot(entry.meals.pm, medDefaults.pm),
+      bedtime: clampMealSlot(entry.meals.bedtime, medDefaults.bedtime),
     },
     notes: (entry.notes || '').slice(0, MAX_NOTES_LEN),
     gratitude: [
@@ -200,6 +228,7 @@ function parseFirestoreEntry(
       am: parseSlot(rawMeals.am, base.meals.am),
       noon: parseSlot(rawMeals.noon, base.meals.noon),
       pm: parseSlot(rawMeals.pm, base.meals.pm),
+      bedtime: parseSlot(rawMeals.bedtime, base.meals.bedtime),
     },
     notes: typeof data.notes === 'string' ? data.notes : '',
     gratitude: [
@@ -231,13 +260,16 @@ export function isEntryMeaningful(entry: DailyJournalEntry | undefined): boolean
     Boolean(entry.meals.am.text.trim()) ||
     Boolean(entry.meals.noon.text.trim()) ||
     Boolean(entry.meals.pm.text.trim()) ||
+    Boolean(entry.meals.bedtime.text.trim()) ||
     entry.meals.am.source !== null ||
     entry.meals.noon.source !== null ||
-    entry.meals.pm.source !== null;
+    entry.meals.pm.source !== null ||
+    entry.meals.bedtime.source !== null;
   const hasMeds =
     entry.meals.am.medTaken ||
     entry.meals.noon.medTaken ||
-    entry.meals.pm.medTaken;
+    entry.meals.pm.medTaken ||
+    entry.meals.bedtime.medTaken;
   const hasNotes = Boolean(entry.notes.trim());
   const hasGratitude = entry.gratitude.some((g) => Boolean(g.trim()));
   const hasHappy = Boolean(entry.happyMoment.trim());
@@ -256,6 +288,8 @@ export function useJournalStore(user: User | null, authReady: boolean) {
 
   const [store, setStore] = useState<AuroraStoreData>(loadGuestStore);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveTarget, setSaveTarget] = useState<SaveTarget>('local');
 
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -267,6 +301,8 @@ export function useJournalStore(user: User | null, authReady: boolean) {
   const cloudSettingsExistsRef = useRef(false);
   const dirtyTimersRef = useRef<Map<string, number>>(new Map());
   const settingsTimerRef = useRef<number | null>(null);
+  const localSaveTimerRef = useRef<number | null>(null);
+  const savedHideTimerRef = useRef<number | null>(null);
   const pendingDirtyDatesRef = useRef<Set<string>>(new Set());
   const fetchedOlderDatesRef = useRef<Set<string>>(new Set());
 
@@ -283,6 +319,35 @@ export function useJournalStore(user: User | null, authReady: boolean) {
     }
   }, [store, uid, authReady]);
 
+  const clearSavedHideTimer = useCallback(() => {
+    if (savedHideTimerRef.current !== null) {
+      window.clearTimeout(savedHideTimerRef.current);
+      savedHideTimerRef.current = null;
+    }
+  }, []);
+
+  const markSaving = useCallback(
+    (target: SaveTarget) => {
+      clearSavedHideTimer();
+      setSaveTarget(target);
+      setSaveState('saving');
+    },
+    [clearSavedHideTimer]
+  );
+
+  const markSaved = useCallback(
+    (target: SaveTarget) => {
+      clearSavedHideTimer();
+      setSaveTarget(target);
+      setSaveState('saved');
+      savedHideTimerRef.current = window.setTimeout(() => {
+        savedHideTimerRef.current = null;
+        setSaveState('idle');
+      }, target === 'offline' ? 2400 : SAVED_BADGE_HIDE_MS);
+    },
+    [clearSavedHideTimer]
+  );
+
   // Clear pending timers on uid change or unmount
   const clearAllTimers = useCallback(() => {
     for (const timer of dirtyTimersRef.current.values()) {
@@ -294,7 +359,12 @@ export function useJournalStore(user: User | null, authReady: boolean) {
       window.clearTimeout(settingsTimerRef.current);
       settingsTimerRef.current = null;
     }
-  }, []);
+    if (localSaveTimerRef.current !== null) {
+      window.clearTimeout(localSaveTimerRef.current);
+      localSaveTimerRef.current = null;
+    }
+    clearSavedHideTimer();
+  }, [clearSavedHideTimer]);
 
   // Switch between guest localStore and signed-in Firestore live sync
   useEffect(() => {
@@ -304,15 +374,18 @@ export function useJournalStore(user: User | null, authReady: boolean) {
     knownCloudDocsRef.current.clear();
     fetchedOlderDatesRef.current.clear();
     cloudSettingsExistsRef.current = false;
+    setSaveState('idle');
 
     if (!uid) {
       setStore(loadGuestStore());
       setSyncStatus('local');
+      setSaveTarget('local');
       return;
     }
 
     setStore(loadCloudCache(uid));
     setSyncStatus('syncing');
+    setSaveTarget('cloud');
 
     let cancelled = false;
     const userDocRef = doc(db, 'users', uid);
@@ -323,11 +396,12 @@ export function useJournalStore(user: User | null, authReady: boolean) {
         if (cancelled) return;
         if (snap.exists()) {
           cloudSettingsExistsRef.current = true;
-          const data = snap.data() as { defaultMedLabels?: DefaultMedLabels };
+          const data = snap.data() as { defaultMedLabels?: Partial<DefaultMedLabels> };
           if (data.defaultMedLabels) {
+            const normalized = normalizeMedLabels(data.defaultMedLabels);
             setStore((prev) => ({
               ...prev,
-              defaultMedLabels: data.defaultMedLabels,
+              defaultMedLabels: normalized,
             }));
           }
         }
@@ -392,11 +466,7 @@ export function useJournalStore(user: User | null, authReady: boolean) {
 
   const flushSettingsToCloud = useCallback(
     async (targetUid: string, labels: DefaultMedLabels) => {
-      const clamped: DefaultMedLabels = {
-        am: labels.am.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS.am,
-        noon: labels.noon.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS.noon,
-        pm: labels.pm.trim().slice(0, MAX_MED_LABEL_LEN) || INITIAL_MED_LABELS.pm,
-      };
+      const clamped = normalizeMedLabels(labels);
       const userPath = `users/${targetUid}`;
       const userRef = doc(db, 'users', targetUid);
       setSyncStatus('syncing');
@@ -422,20 +492,28 @@ export function useJournalStore(user: User | null, authReady: boolean) {
           cloudSettingsExistsRef.current = true;
         }
         setSyncStatus('synced');
+        if (pendingDirtyDatesRef.current.size === 0 && settingsTimerRef.current === null) {
+          markSaved('cloud');
+        }
       } catch (err) {
         if (isPermissionError(err)) {
+          setSaveState('error');
           handleFirestoreError(err, OperationType.WRITE, userPath);
         }
         setSyncStatus('offline');
+        if (pendingDirtyDatesRef.current.size === 0 && settingsTimerRef.current === null) {
+          markSaved('offline');
+        }
       }
     },
-    []
+    [markSaved]
   );
 
   const scheduleSettingsWrite = useCallback(
     (labels: DefaultMedLabels) => {
       const activeUid = uidRef.current;
       if (!activeUid) return;
+      markSaving('cloud');
       if (settingsTimerRef.current !== null) {
         window.clearTimeout(settingsTimerRef.current);
       }
@@ -444,7 +522,7 @@ export function useJournalStore(user: User | null, authReady: boolean) {
         void flushSettingsToCloud(activeUid, labels);
       }, 1000);
     },
-    [flushSettingsToCloud]
+    [flushSettingsToCloud, markSaving]
   );
 
   const flushEntryToCloud = useCallback(
@@ -495,21 +573,41 @@ export function useJournalStore(user: User | null, authReady: boolean) {
         pendingDirtyDatesRef.current.delete(dateKey);
         if (pendingDirtyDatesRef.current.size === 0) {
           setSyncStatus('synced');
+          if (settingsTimerRef.current === null) {
+            markSaved('cloud');
+          }
         }
       } catch (err) {
         if (isPermissionError(err)) {
+          setSaveState('error');
           handleFirestoreError(err, OperationType.WRITE, entryPath);
         }
+        pendingDirtyDatesRef.current.delete(dateKey);
         setSyncStatus('offline');
+        if (pendingDirtyDatesRef.current.size === 0 && settingsTimerRef.current === null) {
+          markSaved('offline');
+        }
       }
     },
-    []
+    [markSaved]
   );
 
   const scheduleEntryWrite = useCallback(
     (dateKey: string) => {
       const activeUid = uidRef.current;
-      if (!activeUid) return;
+      if (!activeUid) {
+        markSaving('local');
+        if (localSaveTimerRef.current !== null) {
+          window.clearTimeout(localSaveTimerRef.current);
+        }
+        localSaveTimerRef.current = window.setTimeout(() => {
+          localSaveTimerRef.current = null;
+          markSaved('local');
+        }, LOCAL_SAVE_SETTLE_MS);
+        return;
+      }
+
+      markSaving('cloud');
       pendingDirtyDatesRef.current.add(dateKey);
       const existingTimer = dirtyTimersRef.current.get(dateKey);
       if (existingTimer !== undefined) {
@@ -521,7 +619,7 @@ export function useJournalStore(user: User | null, authReady: boolean) {
       }, WRITE_DEBOUNCE_MS);
       dirtyTimersRef.current.set(dateKey, nextTimer);
     },
-    [flushEntryToCloud]
+    [flushEntryToCloud, markSaved, markSaving]
   );
 
   // On-demand fetch for dates older than the 120-doc live window
@@ -957,6 +1055,8 @@ export function useJournalStore(user: User | null, authReady: boolean) {
   return {
     store,
     syncStatus,
+    saveState,
+    saveTarget,
     getEntry,
     loadDateIfNeeded,
     toggleMealSource,

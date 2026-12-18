@@ -162,9 +162,12 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
     }
   };
 
+  const tactileMotion =
+    'transition-[transform,background-color,color,border-color,opacity,box-shadow] duration-state-change ease-state-change active:scale-[0.97] disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60';
+
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-gutter-md bg-light-on-surface/35 dark:bg-black/55"
+      className="animate-backdrop-in fixed inset-0 z-40 flex items-center justify-center p-gutter-md bg-light-on-surface/35 dark:bg-black/55"
       onClick={onClose}
     >
       <div
@@ -172,7 +175,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
         aria-modal="true"
         aria-labelledby="backup-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
+        className="animate-modal-in w-full max-w-md max-h-[85vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <header className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
           <div>
@@ -191,7 +194,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close backup dialog"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors"
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high ${tactileMotion}`}
           >
             <X className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -234,7 +237,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                 type="button"
                 disabled={authBusy}
                 onClick={onSignIn}
-                className="mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap disabled:opacity-60"
+                className={`mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap disabled:opacity-60`}
               >
                 <LogIn className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="font-label text-label-lg">
@@ -257,7 +260,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                   type="button"
                   disabled={authBusy}
                   onClick={onSignOut}
-                  className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm whitespace-nowrap shrink-0"
+                  className={`inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-label text-label-sm ${tactileMotion} whitespace-nowrap shrink-0`}
                 >
                   <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>Sign Out</span>
@@ -269,7 +272,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                   type="button"
                   disabled={syncingLocal}
                   onClick={() => void handlePushLocal()}
-                  className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm hover:opacity-90 transition-opacity whitespace-nowrap disabled:opacity-60"
+                  className={`inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm hover:opacity-90 ${tactileMotion} whitespace-nowrap disabled:opacity-60`}
                 >
                   <Cloud className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   <span>
@@ -300,7 +303,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
           <button
             type="button"
             onClick={handleExport}
-            className="mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 transition-opacity whitespace-nowrap"
+            className={`mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap`}
           >
             <Download className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-label text-label-lg">Export JSON Backup</span>
@@ -328,7 +331,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors whitespace-nowrap"
+              className={`mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high ${tactileMotion} whitespace-nowrap`}
             >
               <Upload className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="font-label text-label-lg">Choose JSON File</span>
@@ -344,21 +347,21 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                 <button
                   type="button"
                   onClick={() => void applyImport('merge')}
-                  className="flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm whitespace-nowrap hover:opacity-90"
+                  className={`flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm whitespace-nowrap hover:opacity-90 ${tactileMotion}`}
                 >
                   Merge
                 </button>
                 <button
                   type="button"
                   onClick={() => void applyImport('replace')}
-                  className="flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm whitespace-nowrap hover:opacity-90"
+                  className={`flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm whitespace-nowrap hover:opacity-90 ${tactileMotion}`}
                 >
                   Replace All
                 </button>
                 <button
                   type="button"
                   onClick={() => setPendingImport(null)}
-                  className="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm whitespace-nowrap"
+                  className={`inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-label text-label-sm ${tactileMotion} whitespace-nowrap`}
                 >
                   Cancel
                 </button>
@@ -384,7 +387,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                 setStatusMsg(null);
                 setErrorMsg(null);
               }}
-              className={`mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border transition-colors whitespace-nowrap ${
+              className={`mt-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border ${tactileMotion} whitespace-nowrap ${
                 entryCount === 0
                   ? 'border-light-outline-variant/50 dark:border-dark-outline-variant/50 text-light-outline/50 dark:text-dark-outline/50 cursor-not-allowed'
                   : 'border-light-error/40 dark:border-dark-error/40 text-light-error dark:text-dark-error hover:bg-light-error-container/60 dark:hover:bg-dark-error-container/40'
@@ -403,14 +406,14 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
                   setErrorMsg(null);
                   setStatusMsg('All journal entries have been cleared.');
                 }}
-                className="flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-sm whitespace-nowrap hover:opacity-90"
+                className={`flex-1 inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-sm whitespace-nowrap hover:opacity-90 ${tactileMotion}`}
               >
                 Confirm Delete All
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm whitespace-nowrap"
+                className={`inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-label text-label-sm ${tactileMotion} whitespace-nowrap`}
               >
                 Cancel
               </button>

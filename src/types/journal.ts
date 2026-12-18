@@ -8,7 +8,7 @@ export type PencilTool = 'pen' | 'highlighter' | 'eraser';
 
 export type MealSource = 'Home' | 'Takeout' | 'Out' | null;
 
-export type MealSlotKey = 'am' | 'noon' | 'pm';
+export type MealSlotKey = 'am' | 'noon' | 'pm' | 'bedtime';
 
 export interface MealSlot {
   source: MealSource;
@@ -34,6 +34,7 @@ export interface DailyJournalEntry {
     am: MealSlot;
     noon: MealSlot;
     pm: MealSlot;
+    bedtime: MealSlot;
   };
   notes: string;
   gratitude: [string, string, string, string, string];
@@ -48,6 +49,7 @@ export interface DefaultMedLabels {
   am: string;
   noon: string;
   pm: string;
+  bedtime: string;
 }
 
 export interface AuroraStoreData {

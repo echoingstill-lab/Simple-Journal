@@ -11,8 +11,6 @@ import { useTheme } from './hooks/useTheme';
 import { AppView, InputMode, PencilTool } from './types/journal';
 import { getTodayDateKey } from './utils/dateUtils';
 
-const HANDWRITE_MEDIA_QUERY = '(min-width: 768px)';
-
 export default function App() {
   const { themeMode, setThemeMode } = useTheme();
   const { user, authReady, authBusy, authError, signInWithGoogle, signOutUser } =
@@ -20,6 +18,8 @@ export default function App() {
   const {
     store,
     syncStatus,
+    saveState,
+    saveTarget,
     getEntry,
     loadDateIfNeeded,
     toggleMealSource,
@@ -37,19 +37,6 @@ export default function App() {
     syncLocalGuestToCloud,
   } = useJournalStore(user, authReady);
 
-  const [canHandwriteViewport, setCanHandwriteViewport] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia(HANDWRITE_MEDIA_QUERY).matches;
-  });
-
-  useEffect(() => {
-    const mq = window.matchMedia(HANDWRITE_MEDIA_QUERY);
-    const update = () => setCanHandwriteViewport(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-
   const [activeView, setActiveView] = useState<AppView>('daily');
   const [activeDateKey, setActiveDateKey] = useState<string>(() => getTodayDateKey());
   const [calendarSelectedDateKey, setCalendarSelectedDateKey] =
@@ -58,12 +45,6 @@ export default function App() {
   const [pencilTool, setPencilTool] = useState<PencilTool>('pen');
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-
-  useEffect(() => {
-    if (!canHandwriteViewport && inputMode === 'pencil') {
-      setInputMode('type');
-    }
-  }, [canHandwriteViewport, inputMode]);
 
   useEffect(() => {
     if (authReady && user) {
@@ -77,7 +58,7 @@ export default function App() {
     }
   }, [authReady, user, activeView, calendarSelectedDateKey, loadDateIfNeeded]);
 
-  const effectiveInputMode: InputMode = canHandwriteViewport ? inputMode : 'type';
+  const canHandwrite = true;
   const activeEntry = getEntry(activeDateKey);
 
   const handleOpenDayInJournal = (dateKey: string) => {
@@ -98,58 +79,65 @@ export default function App() {
       <Header
         activeView={activeView}
         onChangeView={handleChangeView}
-        inputMode={effectiveInputMode}
+        inputMode={inputMode}
         onChangeInputMode={setInputMode}
-        canHandwrite={canHandwriteViewport}
+        canHandwrite={canHandwrite}
         themeMode={themeMode}
         onChangeThemeMode={setThemeMode}
         onOpenBackup={() => setIsBackupOpen(true)}
         onOpenGuide={() => setIsGuideOpen(true)}
         user={user}
         syncStatus={syncStatus}
+        saveState={saveState}
+        saveTarget={saveTarget}
         onSignIn={() => void signInWithGoogle()}
       />
 
       <main className="flex-1 max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1680px] w-full mx-auto flex flex-col gap-gutter-md px-gutter-sm sm:px-gutter-md py-gutter-md lg:px-gutter-lg lg:py-gutter-md">
-        {activeView === 'calendar' ? (
-          <CalendarView
-            selectedDateKey={calendarSelectedDateKey}
-            entries={store.entries}
-            onSelectDateKey={setCalendarSelectedDateKey}
-            onOpenDayInJournal={handleOpenDayInJournal}
-          />
-        ) : (
-          <DailyJournalView
-            dateKey={activeDateKey}
-            entry={activeEntry}
-            inputMode={effectiveInputMode}
-            canHandwrite={canHandwriteViewport}
-            pencilTool={pencilTool}
-            onChangePencilTool={setPencilTool}
-            onSelectDateKey={setActiveDateKey}
-            onJumpToday={() => setActiveDateKey(getTodayDateKey())}
-            onOpenCalendar={() => handleChangeView('calendar')}
-            onToggleMealSource={(slot, source) =>
-              toggleMealSource(activeDateKey, slot, source)
-            }
-            onChangeMealText={(slot, text) =>
-              setMealText(activeDateKey, slot, text)
-            }
-            onToggleMedTaken={(slot) => toggleMedTaken(activeDateKey, slot)}
-            onChangeMedLabel={(slot, label) =>
-              setMedLabel(activeDateKey, slot, label)
-            }
-            onChangeNotes={(notes) => setNotes(activeDateKey, notes)}
-            onChangeGratitude={(idx, val) =>
-              setGratitude(activeDateKey, idx, val)
-            }
-            onChangeHappyMoment={(val) => setHappyMoment(activeDateKey, val)}
-            onChangeStrokes={(target, strokes) =>
-              setStrokes(activeDateKey, target, strokes)
-            }
-            onClearCanvases={() => clearEntryStrokes(activeDateKey)}
-          />
-        )}
+        <div
+          key={activeView}
+          className="animate-view-in flex-1 flex flex-col gap-gutter-md"
+        >
+          {activeView === 'calendar' ? (
+            <CalendarView
+              selectedDateKey={calendarSelectedDateKey}
+              entries={store.entries}
+              onSelectDateKey={setCalendarSelectedDateKey}
+              onOpenDayInJournal={handleOpenDayInJournal}
+            />
+          ) : (
+            <DailyJournalView
+              dateKey={activeDateKey}
+              entry={activeEntry}
+              inputMode={inputMode}
+              canHandwrite={canHandwrite}
+              pencilTool={pencilTool}
+              onChangePencilTool={setPencilTool}
+              onSelectDateKey={setActiveDateKey}
+              onJumpToday={() => setActiveDateKey(getTodayDateKey())}
+              onOpenCalendar={() => handleChangeView('calendar')}
+              onToggleMealSource={(slot, source) =>
+                toggleMealSource(activeDateKey, slot, source)
+              }
+              onChangeMealText={(slot, text) =>
+                setMealText(activeDateKey, slot, text)
+              }
+              onToggleMedTaken={(slot) => toggleMedTaken(activeDateKey, slot)}
+              onChangeMedLabel={(slot, label) =>
+                setMedLabel(activeDateKey, slot, label)
+              }
+              onChangeNotes={(notes) => setNotes(activeDateKey, notes)}
+              onChangeGratitude={(idx, val) =>
+                setGratitude(activeDateKey, idx, val)
+              }
+              onChangeHappyMoment={(val) => setHappyMoment(activeDateKey, val)}
+              onChangeStrokes={(target, strokes) =>
+                setStrokes(activeDateKey, target, strokes)
+              }
+              onClearCanvases={() => clearEntryStrokes(activeDateKey)}
+            />
+          )}
+        </div>
       </main>
 
       <OfflineIndicator />

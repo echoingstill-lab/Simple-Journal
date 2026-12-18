@@ -23,10 +23,10 @@ const GUIDE_ITEMS = [
   },
   {
     icon: Utensils,
-    title: '2. Daily Meals (Required)',
-    titleCn: '三餐默认需要记录',
+    title: '2. Daily Meals & Bedtime Check-in',
+    titleCn: '三餐必记与睡前状态',
     description:
-      'AM, NOON, and PM meal rows are required daily fields. Choose a source tag (Home, Takeout, or Out) and write down what you had.',
+      'AM, NOON, and PM meal rows are required daily fields, with an optional BEDTIME row for late tea, snacks, or bedtime status. Choose a source tag (Home, Takeout, or Out) and write down what you had.',
   },
   {
     icon: Pill,
@@ -65,9 +65,12 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
 
   if (!open) return null;
 
+  const tactileMotion =
+    'transition-[transform,background-color,color,border-color,opacity,box-shadow] duration-state-change ease-state-change active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60';
+
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-gutter-md bg-light-on-surface/35 dark:bg-black/55"
+      className="animate-backdrop-in fixed inset-0 z-40 flex items-center justify-center p-gutter-md bg-light-on-surface/35 dark:bg-black/55"
       onClick={onClose}
     >
       <div
@@ -75,7 +78,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
         aria-modal="true"
         aria-labelledby="guide-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
+        className="animate-modal-in w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-lg p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md"
       >
         <header className="flex items-center justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-sm">
           <div>
@@ -93,7 +96,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
             type="button"
             onClick={onClose}
             aria-label="Close guide dialog"
-            className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high transition-colors shrink-0"
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high ${tactileMotion} shrink-0`}
           >
             <X className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -130,7 +133,7 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="px-gutter-lg py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity"
+            className={`px-gutter-lg py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 ${tactileMotion}`}
           >
             Got it
           </button>
