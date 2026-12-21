@@ -15,4 +15,7 @@ const fetchWithSignupTimeout: typeof fetch = async (input, init) => {
   }
 };
 export const cloud = url && key ? createClient(url, key, { global: { fetch: fetchWithSignupTimeout } }) : null;
+export const verificationClient = () => createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
 export type Account = { uid: string; email?: string | null; displayName?: string | null };

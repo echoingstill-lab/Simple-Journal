@@ -112,7 +112,11 @@ function JournalView({
     useState(activeDateKey);
   const [inputMode, setInputMode] = useState<InputMode>('type');
   const [pencilTool, setPencilTool] = useState<PencilTool>('pen');
-  const [isBackupOpen, setIsBackupOpen] = useState(Boolean(user && accountCallback));
+  const [isBackupOpen, setIsBackupOpen] = useState(() => {
+    const finish = sessionStorage.getItem('aurora-finish-registration');
+    sessionStorage.removeItem('aurora-finish-registration');
+    return Boolean(user && (accountCallback || finish));
+  });
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   useEffect(() => {

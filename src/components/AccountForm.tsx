@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { cloud } from '../cloud';
+import { cloud, verificationClient } from '../cloud';
 
 const field = 'mt-1 w-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-transparent p-2 text-base';
 const action = 'rounded-full px-4 py-2 bg-light-primary text-light-on-primary disabled:opacity-60';
@@ -7,11 +7,11 @@ const form = 'flex flex-col gap-gutter-sm text-sm';
 const titles = { login: 'Sign in', register: 'Create account', recover: 'Send recovery link' };
 type Mode = keyof typeof titles;
 
-function Username({initial = ''}: {initial?: string}) {
-  return <label>Username
+function Username({initial = '', login = false}: {initial?: string; login?: boolean}) {
+  return <label>{login ? 'Username or email' : 'Username'}
     <input className={field} name="username" required autoComplete="username" autoCapitalize="none"
-      spellCheck={false} pattern="[a-zA-Z0-9_]{3,24}" maxLength={24} defaultValue={initial}
-      placeholder="3–24 letters, digits or _" title="Use 3–24 English letters, numbers or underscores." />
+      spellCheck={false} pattern={login ? undefined : '[a-zA-Z0-9_]{3,24}'} maxLength={login ? 254 : 24} defaultValue={initial}
+      placeholder={login ? 'Your username or email' : '3–24 letters, digits or _'} title={login ? undefined : 'Use 3–24 English letters, numbers or underscores.'} />
   </label>;
 }
 
@@ -27,6 +27,54 @@ export function AccountForm() {
   const [mode, setMode] = useState<Mode>('login');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [pending, setPending] = useState<{email: string; password: string} | null>(null);
+  const [checking, setChecking] = useState(false);
+  const checkNow = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!pending || !cloud) return;
+    const client = verificationClient();
+    let active = true;
+    let running = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = Date.now() + 10 * 60 * 1000;
+    const check = async () => {
+      if (!active || running) return;
+      clearTimeout(timer);
+      running = true;
+      setChecking(true);
+      try {
+        const {data, error} = await client.auth.signInWithPassword(pending);
+        if (!active) return;
+        if (data.session) {
+          sessionStorage.setItem('aurora-finish-registration', '1');
+          const result = await cloud!.auth.setSession(data.session);
+          if (active && result.error) setMessage('Please sign in with your email and password to continue.');
+        } else if (error?.code === 'email_not_confirmed') {
+          setMessage('Waiting for email verification. You can open the email on any device. This page will sign in automatically after verification.');
+          if (Date.now() < deadline) timer = setTimeout(check, 15000);
+          else setMessage('Automatic checking has paused. After verifying your email, choose “I have verified my email”.');
+        } else {
+          setMessage(error?.status === 429 ? 'Too many checks. Wait a moment, then check again.' :
+            'Could not confirm verification. Check your connection, then check again or sign in with your email.');
+        }
+      } catch {
+        if (active) setMessage('Could not connect. Check your connection, then check again.');
+      } finally {
+        running = false;
+        if (active) setChecking(false);
+      }
+    };
+    checkNow.current = () => { void check(); };
+    timer = setTimeout(check, 15000);
+    const onFocus = () => { void check(); };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      checkNow.current = () => {};
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [pending]);
   const login = mode === 'login';
   const [invalid, setInvalid] = useState('');
   const feedback = useRef<HTMLParagraphElement>(null);
@@ -35,6 +83,15 @@ export function AccountForm() {
   }, [message, invalid]);
   const hint = (name: string, text: string) => invalid === name &&
     <p role="alert" className="font-medium text-red-700 dark:text-red-300">{text}</p>;
+  if (pending) return <div className={form}>
+    <p role="status" className="whitespace-pre-line">{message}</p>
+    <button type="button" className={action} disabled={checking} onClick={() => checkNow.current()}>
+      {checking ? 'Checking…' : 'I have verified my email'}
+    </button>
+    <button type="button" className="underline underline-offset-4" onClick={() => {
+      setPending(null); setChecking(false); setMode('login'); setMessage('Sign in with your email and the password you chose at registration.');
+    }}>Back to sign in</button>
+  </div>;
   return (
     <form key={mode} className={form} noValidate onInput={() => {
       setInvalid('');
@@ -60,6 +117,13 @@ export function AccountForm() {
       setMessage('');
       try {
         if (login) {
+          if (username.includes('@')) {
+            sessionStorage.setItem('aurora-finish-registration', '1');
+            const {error} = await cloud.auth.signInWithPassword({email: username, password});
+            if (error) setMessage(error.code === 'email_not_confirmed' ? 'Please verify your email before signing in.' :
+              error.status === 429 ? 'Too many attempts. Please try again later.' : 'Could not sign in. Check your email and password.');
+            return;
+          }
           const { data, error } = await cloud.functions.invoke('journal-login', { body: { username, password } });
           if (error) {
             const status = error.context?.status;
@@ -79,7 +143,8 @@ export function AccountForm() {
             setMode('login');
             setMessage('This email is already registered. Sign in with your username and password.\nNever set a username or password? Select “Forgot password?” below.');
           } else if (!error) {
-            setMessage('Check your email to verify your account and confirm your username.');
+            if (!data.session) setPending({email, password});
+            setMessage('Waiting for email verification. Open the email on any device. Keep this page open and it will sign in automatically after verification.');
           } else if (error.status === 429) {
             setMessage('Too many requests. Check your inbox and try again later.');
           } else if (!error.status || error.name === 'AuthRetryableFetchError') {
@@ -95,8 +160,8 @@ export function AccountForm() {
         setMessage('Check your connection and try again.');
       } finally { setBusy(false); }
     }}>
-      {mode !== 'recover' && <Username />}
-      {hint('username', 'Use 3–24 English letters, numbers or underscores. No spaces.')}
+      {mode !== 'recover' && <Username login={login} />}
+      {hint('username', login ? 'Enter your username or email.' : 'Use 3–24 English letters, numbers or underscores. No spaces.')}
       {!login && <label>Email for verification and recovery
         <input className={field} name="email" type="email" required autoComplete="email" />
       </label>}
