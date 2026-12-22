@@ -553,7 +553,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                             }
                           }}
                           aria-label={`Edit ${row.label} medication name`}
-                          className="flex-1 min-w-0 w-full bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-body-md leading-snug text-light-on-surface dark:text-dark-on-surface focus:ring-0 break-words [overflow-wrap:anywhere]"
+                          className="flex-1 min-w-0 w-full bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface dark:text-dark-on-surface focus:ring-0 break-words [overflow-wrap:anywhere]"
                         />
                       ) : (
                         <button
