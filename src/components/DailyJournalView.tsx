@@ -672,12 +672,14 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
               </div>
             </div>
 
-            <div className="flex-none min-h-[300px] flex flex-col gap-gutter-xs min-w-0 rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm paper-dot-grid">
+            <div className="flex-none min-h-[300px] flex flex-col gap-gutter-xs min-w-0">
               <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
                 <h2 className="font-headline text-headline-md italic">* Feelings</h2>
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">MOOD</span>
               </div>
-              <AutoResizeTextarea allowFlexGrow minHeightPx={230} value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full flex-1 bg-transparent border-0 p-0 leading-relaxed" />
+              <div className="relative flex-1 min-h-[250px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
+                <AutoResizeTextarea allowFlexGrow minHeightPx={230} value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full flex-1 bg-transparent border-0 p-0 leading-relaxed" />
+              </div>
             </div>
 
             {/* * One Happy Moment */}
