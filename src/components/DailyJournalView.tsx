@@ -436,17 +436,9 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 <input
                   type="text"
                   value={dateInput}
-                  onChange={(e) => setDateInput(e.target.value)}
-                  onBlur={commitDateInput}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.currentTarget.blur();
-                    } else if (e.key === 'Escape') {
-                      setDateInput(slashDate);
-                      e.currentTarget.blur();
-                    }
-                  }}
-                  title="Type YYYY / MM / DD and press Enter to jump"
+                  readOnly
+                  aria-readonly="true"
+                  title="Use the day buttons or Pick Past Date to change the date"
                   aria-label="Date"
                   className="w-32 lg:w-36 min-w-0 bg-transparent border-0 border-b border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary px-0 py-0 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface focus:ring-0 transition-colors"
                 />
