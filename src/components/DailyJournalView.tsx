@@ -282,16 +282,16 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           >
             <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </button>
-
-          <span
-            className={`ml-1 px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap ${
-              isToday
-                ? 'bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container'
-                : 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
-            }`}
-          >
-            {isToday ? 'Today' : 'Past Entry'}
-          </span>
+          {!isToday && (
+            <button
+              type="button"
+              onClick={onJumpToday}
+              className={`inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap`}
+            >
+              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="font-label text-label-sm">Back to Today</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -302,17 +302,6 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 Apple Pencil Active
               </span>
             </span>
-          )}
-
-          {!isToday && (
-            <button
-              type="button"
-              onClick={onJumpToday}
-              className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap`}
-            >
-              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="font-label text-label-sm">Back to Today</span>
-            </button>
           )}
 
           <button
@@ -355,23 +344,18 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap ml-0.5">
             {weekdayShort}
           </span>
-          {isToday && (
-            <span className="px-1.5 py-0.5 rounded-full bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container font-label text-[10px] uppercase whitespace-nowrap">
-              Today
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
           {!isToday && (
             <button
               type="button"
               onClick={onJumpToday}
               className={`px-2 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-label text-label-sm ${tactileMotion} whitespace-nowrap`}
             >
-              Today
+              Back to Today
             </button>
           )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenCalendar}
