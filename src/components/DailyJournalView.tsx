@@ -107,15 +107,15 @@ function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange:
     update(index, { items: [...sections[index].items, newItem] });
   };
   return <div className="flex flex-col gap-3 text-body-md">
-    {sections.map((section, si) => <div key={section.id} className="rounded border border-light-outline-variant/70 p-3">
+    {sections.map((section, si) => <div key={section.id} className="group rounded border border-light-outline-variant/40 p-3">
       <div className="flex items-center gap-3">
-        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 border-b border-light-outline-variant p-0 font-body text-body-md font-semibold focus:ring-0" />
-        <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`}><X className="w-4 h-4" /></button>
+        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 p-0 font-body text-body-lg font-semibold focus:ring-0" />
+        <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
       </div>
-      {section.items.map((item, ii) => <div key={item.id} className="flex items-center gap-3 py-2">
+      {section.items.map((item, ii) => <div key={item.id} className="group/item flex items-center gap-3 py-2">
         <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} />
         <input data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
-        <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO"><X className="w-3 h-3" /></button>
+        <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO" className="opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity"><X className="w-3 h-3" /></button>
       </div>)}
       <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
     </div>)}
