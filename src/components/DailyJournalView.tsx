@@ -529,6 +529,25 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                     </div>
 
                     <div className="pl-gutter-xs sm:pl-gutter-sm border-l border-light-outline-variant dark:border-dark-outline-variant flex items-start justify-between gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onToggleMedTaken(row.key)}
+                        aria-pressed={slot.medTaken}
+                        aria-label={`${row.label} Meds (${slot.medLabel})`}
+                        className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-state-change ease-state-change active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary/60 dark:focus-visible:ring-dark-secondary/60 shrink-0 ${
+                          slot.medTaken
+                            ? 'border-light-secondary dark:border-dark-secondary bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary'
+                            : 'border-light-outline dark:border-dark-outline text-transparent hover:border-light-secondary dark:hover:border-dark-secondary hover:bg-light-secondary-container/40 dark:hover:bg-dark-secondary-container/40'
+                        }`}
+                      >
+                        <Check
+                          className={`w-3.5 h-3.5 shrink-0 transition-[transform,opacity] duration-state-change ease-state-change ${
+                            slot.medTaken ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                          }`}
+                          strokeWidth={2.5}
+                          aria-hidden="true"
+                        />
+                      </button>
                       {editingMedSlot === row.key ? (
                         <AutoResizeTextarea
                           value={editingMedValue}
@@ -561,28 +580,22 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           {slot.medLabel}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => onToggleMedTaken(row.key)}
-                        aria-pressed={slot.medTaken}
-                        aria-label={`${row.label} Meds (${slot.medLabel})`}
-                        className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-state-change ease-state-change active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary/60 dark:focus-visible:ring-dark-secondary/60 shrink-0 ${
-                          slot.medTaken
-                            ? 'border-light-secondary dark:border-dark-secondary bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary'
-                            : 'border-light-outline dark:border-dark-outline text-transparent hover:border-light-secondary dark:hover:border-dark-secondary hover:bg-light-secondary-container/40 dark:hover:bg-dark-secondary-container/40'
-                        }`}
-                      >
-                        <Check
-                          className={`w-3.5 h-3.5 shrink-0 transition-[transform,opacity] duration-state-change ease-state-change ${
-                            slot.medTaken ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
-                          }`}
-                          strokeWidth={2.5}
-                          aria-hidden="true"
-                        />
-                      </button>
                     </div>
                     <div className="pl-1 border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-1 min-w-0">
-                      <input type="checkbox" checked={Boolean(slot.optionalMedTaken)} disabled={!slot.optionalMedLabel?.trim()} onChange={() => onToggleOptionalMedTaken(row.key)} aria-label={`${row.label} optional medication taken`} />
+                      <button
+                        type="button"
+                        disabled={!slot.optionalMedLabel?.trim()}
+                        onClick={() => onToggleOptionalMedTaken(row.key)}
+                        aria-pressed={slot.optionalMedTaken}
+                        aria-label={`${row.label} optional medication taken`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-[background-color,border-color,color,opacity] disabled:opacity-40 ${
+                          slot.optionalMedTaken
+                            ? 'border-light-secondary dark:border-dark-secondary bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary'
+                            : 'border-light-outline dark:border-dark-outline text-transparent hover:border-light-secondary dark:hover:border-dark-secondary'
+                        }`}
+                      >
+                        <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
+                      </button>
                       <input value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 text-[10px] focus:ring-0" />
                     </div>
                   </div>
