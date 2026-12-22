@@ -7,8 +7,11 @@ import './index.css';
 if (import.meta.env.PROD) {
   registerSW({
     immediate: true,
-    // Never navigate an active editor when another tab activates a worker.
-    onNeedReload: () => {},
+    // Activate a new shell automatically when the user is not editing.
+    onNeedReload: () => {
+      const editing = document.querySelector('textarea:focus, input:focus, [contenteditable="true"]:focus');
+      if (!editing) window.location.reload();
+    },
   });
 } else if ('serviceWorker' in navigator) {
   void navigator.serviceWorker
