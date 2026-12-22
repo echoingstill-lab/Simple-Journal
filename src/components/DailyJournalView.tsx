@@ -162,6 +162,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   const [strokeHistory, setStrokeHistory] = useState<('notes' | 'highlight')[]>([]);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [medNotice, setMedNotice] = useState('');
 
   useEffect(() => {
     setEditingMedSlot(null);
@@ -177,6 +178,12 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
     const timer = window.setTimeout(() => setConfirmingClear(false), 3000);
     return () => window.clearTimeout(timer);
   }, [confirmingClear]);
+
+  useEffect(() => {
+    if (!medNotice) return;
+    const timer = window.setTimeout(() => setMedNotice(''), 2200);
+    return () => window.clearTimeout(timer);
+  }, [medNotice]);
 
   const startEditingMed = (slot: MealSlotKey, currentLabel: string) => {
     setEditingMedSlot(slot);
@@ -298,6 +305,11 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
   return (
     <>
+      {medNotice && (
+        <div role="status" className="fixed top-20 left-1/2 z-40 -translate-x-1/2 rounded-full bg-light-surface-container-high/95 dark:bg-dark-surface-container-high/95 px-4 py-2 font-label text-label-sm text-light-on-surface dark:text-dark-on-surface shadow-md backdrop-blur-sm">
+          {medNotice}
+        </div>
+      )}
       {/* Date Quick Bar — Desktop / iPad */}
       <div className="hidden md:flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-xs">
@@ -586,7 +598,11 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         <>
                         <button
                           type="button"
-                          onClick={() => queueMedToggle(() => onToggleMedTaken(row.key))}
+                          onClick={() => queueMedToggle(() => {
+                            const next = !slot.medTaken;
+                            onToggleMedTaken(row.key);
+                            setMedNotice(next ? '已完成' : '已取消完成');
+                          })}
                           onDoubleClick={() => { clearMedPressTimers(); startEditingMed(row.key, slot.medLabel); }}
                           onPointerDown={() => startMedLongPress(() => startEditingMed(row.key, slot.medLabel))}
                           onPointerUp={clearMedPressTimers}
@@ -596,7 +612,6 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         >
                           {slot.medLabel}
                         </button>
-                        {slot.medTaken && <span className="shrink-0 font-label text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">已完成</span>}
                         </>
                       )}
                     </div>
@@ -618,7 +633,12 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         <>
                         <button
                           type="button"
-                          onClick={() => queueMedToggle(() => { if (slot.optionalMedLabel?.trim()) onToggleOptionalMedTaken(row.key); })}
+                          onClick={() => queueMedToggle(() => {
+                            if (!slot.optionalMedLabel?.trim()) return;
+                            const next = !slot.optionalMedTaken;
+                            onToggleOptionalMedTaken(row.key);
+                            setMedNotice(next ? '已完成' : '已取消完成');
+                          })}
                           onDoubleClick={() => { clearMedPressTimers(); startEditingOptionalMed(row.key, slot.optionalMedLabel ?? ''); }}
                           onPointerDown={() => startMedLongPress(() => startEditingOptionalMed(row.key, slot.optionalMedLabel ?? ''))}
                           onPointerUp={clearMedPressTimers}
@@ -628,7 +648,6 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         >
                           {slot.optionalMedLabel || '药名'}
                         </button>
-                        {slot.optionalMedTaken && <span className="shrink-0 font-label text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">已完成</span>}
                         </>
                       )}
                     </div>
