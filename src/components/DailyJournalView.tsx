@@ -545,7 +545,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           onChange={(e) => setEditingMedValue(e.target.value)}
                           onBlur={() => commitEditingMed(row.key, slot.medLabel)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
+                            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                               e.preventDefault();
                               commitEditingMed(row.key, slot.medLabel);
                             } else if (e.key === 'Escape') {
@@ -560,7 +560,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           type="button"
                           onClick={() => startEditingMed(row.key, slot.medLabel)}
                           title="Click to edit medication name"
-                          className="flex-1 min-w-0 text-left font-body text-xs leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 line-clamp-2 break-words [overflow-wrap:anywhere] transition-colors"
+                          className="flex-1 min-w-0 text-left font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors"
                         >
                           {slot.medLabel}
                         </button>
@@ -581,7 +581,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       >
                         <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
                       </button>
-                      <input value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 text-[10px] focus:ring-0" />
+                      <input value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 font-body text-body-md focus:ring-0" />
                     </div>
                   </div>
                 );
