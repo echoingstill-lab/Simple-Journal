@@ -109,7 +109,7 @@ function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange:
   return <div className="flex flex-col gap-3 text-body-md">
     {sections.map((section, si) => <div key={section.id} className="group border border-light-outline-variant/25 p-3">
       <div className="flex items-center gap-3">
-        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 p-0 font-title text-title-md font-semibold focus:ring-0" />
+        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide focus:ring-0" />
         <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
       </div>
       {section.items.map((item, ii) => <div key={item.id} className="group/item flex items-center gap-3 py-2">
