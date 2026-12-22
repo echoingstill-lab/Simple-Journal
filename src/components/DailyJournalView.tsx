@@ -554,7 +554,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                         onChange={(e) => onChangeMealText(row.key, e.target.value)}
                         aria-label={row.ariaLabel}
                         placeholder={row.placeholder}
-                        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
+                        className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
                       />
                       <div className="flex items-center gap-2 min-h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         <label className="inline-flex items-center gap-1 cursor-pointer" title="Add meal image">
@@ -608,7 +608,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                             }
                           }}
                           aria-label={`Edit ${row.label} medication name`}
-                          className="flex-1 min-w-0 w-full bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface dark:text-dark-on-surface focus:ring-0 break-words [overflow-wrap:anywhere]"
+                          className="flex-1 min-w-0 w-full bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-body-md leading-snug text-light-on-surface dark:text-dark-on-surface focus:ring-0 break-words [overflow-wrap:anywhere]"
                         />
                       ) : (
                         <button
@@ -619,7 +619,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           onPointerUp={clearMedPressTimers}
                           onPointerLeave={clearMedPressTimers}
                           title="Click to complete, double click or long press to edit"
-                          className={`flex-1 min-w-0 text-left font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors ${slot.medTaken ? 'line-through opacity-60' : ''}`}
+                          className={`flex-1 min-w-0 text-left font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors ${slot.medTaken ? 'line-through opacity-60' : ''}`}
                         >
                           {slot.medLabel}
                         </button>
@@ -651,7 +651,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                             else if (e.key === 'Escape') setEditingOptionalMedSlot(null);
                           }}
                           aria-label={`${row.label} optional medication name`}
-                          className="w-full min-w-0 bg-transparent border-0 border-b border-light-primary dark:border-dark-primary p-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+                          className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
                         />
                       ) : (
                         <button
@@ -662,7 +662,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           onPointerUp={clearMedPressTimers}
                           onPointerLeave={clearMedPressTimers}
                           title="Click to complete, double click or long press to edit"
-                          className={`w-full min-w-0 text-left bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${slot.optionalMedTaken ? 'line-through opacity-60' : ''}`}
+                          className={`w-full min-w-0 text-left bg-transparent border-0 p-0 font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${slot.optionalMedTaken ? 'line-through opacity-60' : ''}`}
                         >
                           {slot.optionalMedLabel || '药名'}
                         </button>
@@ -696,7 +696,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       ? 'Type what you did today, or switch to Pencil in the top bar to handwrite...'
                       : 'Type what you did today...'
                   }
-                  className="w-full min-h-16 min-w-0 bg-transparent border-0 p-gutter-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed break-words [overflow-wrap:anywhere]"
+                  className="w-full min-h-16 min-w-0 bg-transparent border-0 p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed break-words [overflow-wrap:anywhere]"
                 />
                 <HandwritingCanvas
                   active={isPencil}
@@ -740,7 +740,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           onChange={(e) => onChangeGratitude(idx, e.target.value)}
                           placeholder={`Add gratitude ${num}...`}
                           aria-label={`Gratitude ${num}`}
-                          className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
+                          className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 break-words [overflow-wrap:anywhere]"
                         />
                         {idx === 3 && entry.gratitude[4]?.trim() && (
                           <details className="mt-gutter-xs text-body-sm">
@@ -761,7 +761,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">MOOD</span>
               </div>
               <div className="relative flex-1 min-h-[250px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
-                <AutoResizeTextarea allowFlexGrow minHeightPx={230} value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full flex-1 bg-transparent border-0 p-0 leading-relaxed" />
+                <AutoResizeTextarea allowFlexGrow minHeightPx={230} value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full flex-1 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed" />
               </div>
             </div>
 
