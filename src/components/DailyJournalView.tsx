@@ -154,6 +154,11 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 }) => {
   const [editingMedSlot, setEditingMedSlot] = useState<MealSlotKey | null>(null);
   const [editingMedValue, setEditingMedValue] = useState('');
+  const [editingOptionalMedSlot, setEditingOptionalMedSlot] = useState<MealSlotKey | null>(null);
+  const [editingOptionalMedValue, setEditingOptionalMedValue] = useState('');
+  const medClickTimer = useRef<number | null>(null);
+  const medLongPressTimer = useRef<number | null>(null);
+  const suppressMedClick = useRef(false);
   const [dateInput, setDateInput] = useState(() => formatSlashDate(dateKey));
   const [strokeHistory, setStrokeHistory] = useState<('notes' | 'highlight')[]>([]);
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -161,6 +166,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
 
   useEffect(() => {
     setEditingMedSlot(null);
+    setEditingOptionalMedSlot(null);
     setDateInput(formatSlashDate(dateKey));
     setStrokeHistory([]);
     setConfirmingClear(false);
@@ -178,10 +184,48 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
     setEditingMedValue(currentLabel);
   };
 
+  const startEditingOptionalMed = (slot: MealSlotKey, currentLabel: string) => {
+    setEditingOptionalMedSlot(slot);
+    setEditingOptionalMedValue(currentLabel);
+  };
+
   const commitEditingMed = (slot: MealSlotKey, fallbackLabel: string) => {
     const trimmed = editingMedValue.trim();
     onChangeMedLabel(slot, trimmed || fallbackLabel);
     setEditingMedSlot(null);
+  };
+
+  const commitEditingOptionalMed = (slot: MealSlotKey) => {
+    onChangeOptionalMedLabel(slot, editingOptionalMedValue.trim());
+    setEditingOptionalMedSlot(null);
+  };
+
+  const clearMedPressTimers = () => {
+    if (medClickTimer.current !== null) window.clearTimeout(medClickTimer.current);
+    if (medLongPressTimer.current !== null) window.clearTimeout(medLongPressTimer.current);
+    medClickTimer.current = null;
+    medLongPressTimer.current = null;
+  };
+
+  const queueMedToggle = (toggle: () => void) => {
+    if (suppressMedClick.current) {
+      suppressMedClick.current = false;
+      return;
+    }
+    if (medClickTimer.current !== null) window.clearTimeout(medClickTimer.current);
+    medClickTimer.current = window.setTimeout(() => {
+      medClickTimer.current = null;
+      toggle();
+    }, 220);
+  };
+
+  const startMedLongPress = (edit: () => void) => {
+    clearMedPressTimers();
+    medLongPressTimer.current = window.setTimeout(() => {
+      suppressMedClick.current = true;
+      medLongPressTimer.current = null;
+      edit();
+    }, 550);
   };
 
   const commitDateInput = () => {
@@ -569,9 +613,13 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => startEditingMed(row.key, slot.medLabel)}
-                          title="Click to edit medication name"
-                          className="flex-1 min-w-0 text-left font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors"
+                          onClick={() => queueMedToggle(() => onToggleMedTaken(row.key))}
+                          onDoubleClick={() => { clearMedPressTimers(); startEditingMed(row.key, slot.medLabel); }}
+                          onPointerDown={() => startMedLongPress(() => startEditingMed(row.key, slot.medLabel))}
+                          onPointerUp={clearMedPressTimers}
+                          onPointerLeave={clearMedPressTimers}
+                          title="Click to complete, double click or long press to edit"
+                          className={`flex-1 min-w-0 text-left font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors ${slot.medTaken ? 'line-through opacity-60' : ''}`}
                         >
                           {slot.medLabel}
                         </button>
@@ -592,7 +640,33 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       >
                         <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
                       </button>
-                      <AutoResizeTextarea value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" />
+                      {editingOptionalMedSlot === row.key ? (
+                        <AutoResizeTextarea
+                          value={editingOptionalMedValue}
+                          autoFocus
+                          onChange={(e) => setEditingOptionalMedValue(e.target.value)}
+                          onBlur={() => commitEditingOptionalMed(row.key)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commitEditingOptionalMed(row.key); }
+                            else if (e.key === 'Escape') setEditingOptionalMedSlot(null);
+                          }}
+                          aria-label={`${row.label} optional medication name`}
+                          className="w-full min-w-0 bg-transparent border-0 border-b border-light-primary dark:border-dark-primary p-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => queueMedToggle(() => { if (slot.optionalMedLabel?.trim()) onToggleOptionalMedTaken(row.key); })}
+                          onDoubleClick={() => { clearMedPressTimers(); startEditingOptionalMed(row.key, slot.optionalMedLabel ?? ''); }}
+                          onPointerDown={() => startMedLongPress(() => startEditingOptionalMed(row.key, slot.optionalMedLabel ?? ''))}
+                          onPointerUp={clearMedPressTimers}
+                          onPointerLeave={clearMedPressTimers}
+                          title="Click to complete, double click or long press to edit"
+                          className={`w-full min-w-0 text-left bg-transparent border-0 p-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${slot.optionalMedTaken ? 'line-through opacity-60' : ''}`}
+                        >
+                          {slot.optionalMedLabel || '药名'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
