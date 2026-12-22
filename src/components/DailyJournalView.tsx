@@ -583,6 +583,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           className="flex-1 min-w-0 w-full bg-transparent border-0 border-b border-light-primary dark:border-dark-primary px-0 py-0 font-body text-body-md leading-snug text-light-on-surface dark:text-dark-on-surface focus:ring-0 break-words [overflow-wrap:anywhere]"
                         />
                       ) : (
+                        <>
                         <button
                           type="button"
                           onClick={() => queueMedToggle(() => onToggleMedTaken(row.key))}
@@ -590,11 +591,13 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           onPointerDown={() => startMedLongPress(() => startEditingMed(row.key, slot.medLabel))}
                           onPointerUp={clearMedPressTimers}
                           onPointerLeave={clearMedPressTimers}
-                          title="Click to complete, double click or long press to edit"
+                          title={slot.medTaken ? '已完成，点击取消完成' : '点击标记完成，双击或长按修改'}
                           className={`flex-1 min-w-0 text-left font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors ${slot.medTaken ? 'line-through opacity-60' : ''}`}
                         >
                           {slot.medLabel}
                         </button>
+                        {slot.medTaken && <span className="shrink-0 font-label text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">已完成</span>}
+                        </>
                       )}
                     </div>
                     <div className="pl-1 border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-1 min-w-0">
@@ -612,6 +615,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
                         />
                       ) : (
+                        <>
                         <button
                           type="button"
                           onClick={() => queueMedToggle(() => { if (slot.optionalMedLabel?.trim()) onToggleOptionalMedTaken(row.key); })}
@@ -619,11 +623,13 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           onPointerDown={() => startMedLongPress(() => startEditingOptionalMed(row.key, slot.optionalMedLabel ?? ''))}
                           onPointerUp={clearMedPressTimers}
                           onPointerLeave={clearMedPressTimers}
-                          title="Click to complete, double click or long press to edit"
+                          title={slot.optionalMedTaken ? '已完成，点击取消完成' : '点击标记完成，双击或长按修改'}
                           className={`w-full min-w-0 text-left bg-transparent border-0 p-0 font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${slot.optionalMedTaken ? 'line-through opacity-60' : ''}`}
                         >
                           {slot.optionalMedLabel || '药名'}
                         </button>
+                        {slot.optionalMedTaken && <span className="shrink-0 font-label text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">已完成</span>}
+                        </>
                       )}
                     </div>
                   </div>
