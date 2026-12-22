@@ -428,7 +428,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             {/* MEALS & MEDS Table */}
             <div className="shrink-0 border-t border-light-outline dark:border-dark-outline flex flex-col md:grid md:row-span-5 md:grid-rows-subgrid md:gap-y-0">
               {/* Table Header */}
-              <div className="grid grid-cols-[56px_minmax(0,1.2fr)_minmax(108px,0.95fr)_48px] sm:grid-cols-[62px_minmax(0,1.25fr)_minmax(122px,0.95fr)_56px] md:grid-cols-[62px_minmax(0,1.2fr)_minmax(120px,0.95fr)_58px] lg:grid-cols-[70px_minmax(0,1.3fr)_minmax(154px,1fr)_64px] border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
+              <div className="grid grid-cols-[56px_minmax(0,1fr)_minmax(96px,.85fr)_minmax(92px,.75fr)] sm:grid-cols-[62px_minmax(0,1.1fr)_minmax(104px,.85fr)_minmax(100px,.75fr)] md:grid-cols-[62px_minmax(0,1.15fr)_minmax(110px,.9fr)_minmax(104px,.75fr)] lg:grid-cols-[70px_minmax(0,1.2fr)_minmax(132px,1fr)_minmax(116px,.8fr)] border-b border-light-outline-variant dark:border-dark-outline-variant py-gutter-xs">
                 <div />
                 <div className="pl-gutter-xs sm:pl-gutter-sm pr-gutter-xs border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-1.5 min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -476,7 +476,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 return (
                   <div
                     key={row.key}
-                    className={`grid grid-cols-[56px_minmax(0,1.2fr)_minmax(108px,0.95fr)_48px] sm:grid-cols-[62px_minmax(0,1.25fr)_minmax(122px,0.95fr)_56px] md:grid-cols-[62px_minmax(0,1.2fr)_minmax(120px,0.95fr)_58px] lg:grid-cols-[70px_minmax(0,1.3fr)_minmax(154px,1fr)_64px] ${
+                    className={`grid grid-cols-[56px_minmax(0,1fr)_minmax(96px,.85fr)_minmax(92px,.75fr)] sm:grid-cols-[62px_minmax(0,1.1fr)_minmax(104px,.85fr)_minmax(100px,.75fr)] md:grid-cols-[62px_minmax(0,1.15fr)_minmax(110px,.9fr)_minmax(104px,.75fr)] lg:grid-cols-[70px_minmax(0,1.2fr)_minmax(132px,1fr)_minmax(116px,.8fr)] ${
                       !isLast
                         ? 'border-b border-light-outline-variant dark:border-dark-outline-variant'
                         : 'border-b border-light-outline dark:border-dark-outline'
@@ -556,7 +556,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           type="button"
                           onClick={() => startEditingMed(row.key, slot.medLabel)}
                           title="Click to edit medication name"
-                          className="flex-1 min-w-0 text-left font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] transition-colors"
+                          className="flex-1 min-w-0 text-left font-body text-xs leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline decoration-dotted decoration-light-outline-variant dark:decoration-dark-outline-variant underline-offset-4 line-clamp-2 break-words [overflow-wrap:anywhere] transition-colors"
                         >
                           {slot.medLabel}
                         </button>
@@ -583,7 +583,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                     </div>
                     <div className="pl-1 border-l border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-1 min-w-0">
                       <input type="checkbox" checked={Boolean(slot.optionalMedTaken)} disabled={!slot.optionalMedLabel?.trim()} onChange={() => onToggleOptionalMedTaken(row.key)} aria-label={`${row.label} optional medication taken`} />
-                      <input value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="Optional" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 text-[11px] focus:ring-0" />
+                      <input value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 text-[10px] focus:ring-0" />
                     </div>
                   </div>
                 );
@@ -672,16 +672,16 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
               </div>
             </div>
 
-            <div className="flex-none min-h-[150px] flex flex-col gap-gutter-xs min-w-0 rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm">
+            <div className="flex-none min-h-[300px] flex flex-col gap-gutter-xs min-w-0 rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm paper-dot-grid">
               <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs">
                 <h2 className="font-headline text-headline-md italic">* Feelings</h2>
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">MOOD</span>
               </div>
-              <AutoResizeTextarea value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full flex-1 bg-transparent border-0 p-0" />
+              <AutoResizeTextarea allowFlexGrow minHeightPx={230} value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full flex-1 bg-transparent border-0 p-0 leading-relaxed" />
             </div>
 
             {/* * One Happy Moment */}
-            <div className="flex-none min-h-[280px] flex flex-col gap-gutter-xs min-w-0">
+            <div className="flex-none min-h-[190px] flex flex-col gap-gutter-xs min-w-0">
               <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs shrink-0">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">
                   * One Happy Moment
@@ -690,10 +690,10 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   HIGHLIGHT
                 </span>
               </div>
-              <div className="relative flex-1 min-h-[230px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
+              <div className="relative flex-1 min-h-[140px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
                 <AutoResizeTextarea
                   allowFlexGrow
-                  minHeightPx={164}
+                  minHeightPx={110}
                   value={entry.happyMoment}
                   onChange={(e) => onChangeHappyMoment(e.target.value)}
                   aria-label="One Happy Moment"
