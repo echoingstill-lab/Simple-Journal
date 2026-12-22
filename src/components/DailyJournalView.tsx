@@ -94,20 +94,21 @@ const MEAL_SOURCES: Exclude<MealSource, null>[] = ['Home', 'Takeout', 'Out'];
 function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const update = (index: number, patch: Partial<TodoSection>) => onChange(sections.map((s, i) => i === index ? { ...s, ...patch } : s));
-  return <div className="flex flex-col gap-2 text-sm">
-    {sections.map((section, si) => <div key={section.id} className="rounded border border-light-outline-variant/70 p-2">
-      <div className="flex items-center gap-2">
-        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 border-b border-light-outline-variant p-0 font-semibold focus:ring-0" />
+  const addItem = (index: number) => update(index, { items: [...sections[index].items, { id: id(), text: '', done: false }] });
+  return <div className="flex flex-col gap-3 text-body-md">
+    {sections.map((section, si) => <div key={section.id} className="rounded border border-light-outline-variant/70 p-3">
+      <div className="flex items-center gap-3">
+        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 border-b border-light-outline-variant p-0 font-body text-body-md font-semibold focus:ring-0" />
         <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`}><X className="w-4 h-4" /></button>
       </div>
-      {section.items.map((item, ii) => <div key={item.id} className="flex items-center gap-2 py-1">
+      {section.items.map((item, ii) => <div key={item.id} className="flex items-center gap-3 py-2">
         <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} />
-        <input value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
+        <input value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(si); } }} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
         <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO"><X className="w-3 h-3" /></button>
       </div>)}
-      <button type="button" className="inline-flex items-center gap-1 text-xs opacity-70" onClick={() => update(si, { items: [...section.items, { id: id(), text: '', done: false }] })}><Plus className="w-3 h-3" /> Add item</button>
+      <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
     </div>)}
-    <button type="button" className="inline-flex items-center gap-1 self-start text-xs" onClick={() => onChange([...sections, { id: id(), title: '', items: [{ id: id(), text: '', done: false }] }])}><Plus className="w-3 h-3" /> Add section</button>
+    <button type="button" className="inline-flex items-center gap-1 self-start rounded-full px-2 py-1 font-body text-body-sm font-medium opacity-85 hover:bg-light-surface-container dark:hover:bg-dark-surface-container" onClick={() => onChange([...sections, { id: id(), title: '', items: [{ id: id(), text: '', done: false }] }])}><Plus className="w-4 h-4" /> Add section</button>
   </div>;
 }
 
