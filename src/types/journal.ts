@@ -15,6 +15,20 @@ export interface MealSlot {
   text: string;
   medLabel: string;
   medTaken: boolean;
+  medOptional?: boolean;
+  imageUrl?: string | null;
+}
+
+export interface TodoItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface TodoSection {
+  id: string;
+  title: string;
+  items: TodoItem[];
 }
 
 export interface StrokePoint {
@@ -37,6 +51,8 @@ export interface DailyJournalEntry {
     bedtime: MealSlot;
   };
   notes: string;
+  feelings?: string;
+  todos?: TodoSection[];
   gratitude: [string, string, string, string, string];
   happyMoment: string;
   strokes: {

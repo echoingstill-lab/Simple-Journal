@@ -14,12 +14,14 @@ export function createEmptyEntry(
   return {
     dateKey,
     meals: {
-      am: { source: null, text: '', medLabel: medLabels.am, medTaken: false },
-      noon: { source: null, text: '', medLabel: medLabels.noon, medTaken: false },
-      pm: { source: null, text: '', medLabel: medLabels.pm, medTaken: false },
-      bedtime: { source: null, text: '', medLabel: medLabels.bedtime, medTaken: false },
+      am: { source: null, text: '', medLabel: medLabels.am, medTaken: false, medOptional: false, imageUrl: null },
+      noon: { source: null, text: '', medLabel: medLabels.noon, medTaken: false, medOptional: false, imageUrl: null },
+      pm: { source: null, text: '', medLabel: medLabels.pm, medTaken: false, medOptional: false, imageUrl: null },
+      bedtime: { source: null, text: '', medLabel: medLabels.bedtime, medTaken: false, medOptional: true, imageUrl: null },
     },
     notes: '',
+    feelings: '',
+    todos: [],
     gratitude: ['', '', '', '', ''],
     happyMoment: '',
     strokes: {

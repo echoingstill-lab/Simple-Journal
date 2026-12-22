@@ -30,6 +30,7 @@ import {
   MealSlotKey,
   MealSource,
   Stroke,
+  TodoSection,
 } from '../types/journal';
 
 const STORE_KEY = 'aurora-journal-store-v1';
@@ -159,6 +160,8 @@ function clampMealSlot(slot: MealSlot, fallbackLabel: string): MealSlot {
     text: (slot.text || '').slice(0, MAX_MEAL_TEXT_LEN),
     medLabel,
     medTaken: Boolean(slot.medTaken),
+    medOptional: Boolean(slot.medOptional),
+    imageUrl: typeof slot.imageUrl === 'string' ? slot.imageUrl : null,
   };
 }
 
@@ -183,6 +186,14 @@ function sanitizeEntryForCloud(
       (entry.gratitude[4] || '').slice(0, MAX_GRATITUDE_LEN),
     ] as [string, string, string, string, string],
     happyMoment: (entry.happyMoment || '').slice(0, MAX_HAPPY_LEN),
+    feelings: (entry.feelings || '').slice(0, MAX_NOTES_LEN),
+    todos: (entry.todos || []).slice(0, 30).map((section) => ({
+      id: String(section.id).slice(0, 80),
+      title: String(section.title || '').slice(0, 120),
+      items: (section.items || []).slice(0, 50).map((item) => ({
+        id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done),
+      })),
+    })),
     strokes: {
       notes: clampStrokes(entry.strokes.notes || []),
       highlight: clampStrokes(entry.strokes.highlight || []),
@@ -215,6 +226,8 @@ function parseFirestoreEntry(
           ? obj.medLabel
           : fallback.medLabel,
       medTaken: typeof obj.medTaken === 'boolean' ? obj.medTaken : fallback.medTaken,
+      medOptional: typeof obj.medOptional === 'boolean' ? obj.medOptional : Boolean(fallback.medOptional),
+      imageUrl: typeof obj.imageUrl === 'string' ? obj.imageUrl : null,
     };
   };
 
@@ -241,6 +254,8 @@ function parseFirestoreEntry(
       typeof rawGrat[4] === 'string' ? rawGrat[4] : '',
     ],
     happyMoment: typeof data.happyMoment === 'string' ? data.happyMoment : '',
+    feelings: typeof data.feelings === 'string' ? data.feelings : '',
+    todos: Array.isArray(data.todos) ? (data.todos as DailyJournalEntry['todos']) : [],
     strokes: {
       notes: Array.isArray(rawStrokes.notes) ? (rawStrokes.notes as Stroke[]) : [],
       highlight: Array.isArray(rawStrokes.highlight)
@@ -275,9 +290,12 @@ export function isEntryMeaningful(entry: DailyJournalEntry | undefined): boolean
   const hasNotes = Boolean(entry.notes.trim());
   const hasGratitude = entry.gratitude.some((g) => Boolean(g.trim()));
   const hasHappy = Boolean(entry.happyMoment.trim());
+  const hasFeelings = Boolean(entry.feelings?.trim());
+  const hasTodos = Boolean(entry.todos?.some((section) => section.title.trim() || section.items.some((item) => item.text.trim())));
+  const hasMealImages = Object.values(entry.meals).some((meal) => Boolean(meal.imageUrl));
   const hasStrokes =
     entry.strokes.notes.length > 0 || entry.strokes.highlight.length > 0;
-  return hasMeals || hasMeds || hasNotes || hasGratitude || hasHappy || hasStrokes;
+  return hasMeals || hasMeds || hasNotes || hasGratitude || hasHappy || hasFeelings || hasTodos || hasMealImages || hasStrokes;
 }
 
 export function hasHandwriting(entry: DailyJournalEntry | undefined): boolean {
@@ -1049,6 +1067,36 @@ export function useJournalActions(
     [updateEntry]
   );
 
+  const setFeelings = useCallback((dateKey: string, feelings: string) => {
+    updateEntry(dateKey, (entry) => ({ ...entry, feelings: feelings.slice(0, MAX_NOTES_LEN) }));
+  }, [updateEntry]);
+
+  const setTodos = useCallback((dateKey: string, todos: TodoSection[]) => {
+    updateEntry(dateKey, (entry) => ({ ...entry, todos }));
+  }, [updateEntry]);
+
+  const toggleMedOptional = useCallback((dateKey: string, slot: MealSlotKey) => {
+    updateEntry(dateKey, (entry) => ({
+      ...entry, meals: { ...entry.meals, [slot]: { ...entry.meals[slot], medOptional: !entry.meals[slot].medOptional } },
+    }));
+  }, [updateEntry]);
+
+  const setMealImage = useCallback((dateKey: string, slot: MealSlotKey, imageUrl: string | null) => {
+    updateEntry(dateKey, (entry) => ({
+      ...entry, meals: { ...entry.meals, [slot]: { ...entry.meals[slot], imageUrl } },
+    }));
+  }, [updateEntry]);
+
+  const clearEntry = useCallback((dateKey: string) => {
+    setStore((prev) => { const entries = { ...prev.entries }; delete entries[dateKey]; return { ...prev, entries }; });
+    scheduleEntryWrite(dateKey);
+  }, [scheduleEntryWrite]);
+
+  const clearSeedEntries = useCallback(async () => {
+    setStore((prev) => ({ ...prev, entries: Object.fromEntries(Object.entries(prev.entries).filter(([date, entry]) => !SEED_ENTRIES[date] || JSON.stringify(entry) !== JSON.stringify(SEED_ENTRIES[date]))) }));
+    scheduleSettingsWrite(storeRef.current.defaultMedLabels ?? INITIAL_MED_LABELS);
+  }, [scheduleSettingsWrite, storeRef]);
+
   const setGratitude = useCallback(
     (dateKey: string, index: number, value: string) => {
       updateEntry(dateKey, (entry) => {
@@ -1106,6 +1154,12 @@ export function useJournalActions(
     toggleMedTaken,
     setMedLabel,
     setNotes,
+    setFeelings,
+    setTodos,
+    toggleMedOptional,
+    setMealImage,
+    clearEntry,
+    clearSeedEntries,
     setGratitude,
     setHappyMoment,
     setStrokes,

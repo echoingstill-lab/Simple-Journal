@@ -45,6 +45,7 @@ interface DataBackupModalProps {
     defaultMedLabels?: DefaultMedLabels
   ) => void | Promise<void>;
   onClearAllEntries: () => void | Promise<void>;
+  onClearSeedEntries: () => void | Promise<void>;
 }
 
 interface PendingImport {
@@ -69,6 +70,7 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
   onSyncLocalToCloud,
   onImportEntries,
   onClearAllEntries,
+  onClearSeedEntries,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingImport, setPendingImport] = useState<PendingImport | null>(null);
@@ -300,6 +302,15 @@ export const DataBackupModal: React.FC<DataBackupModalProps> = ({
               {authError}
             </p>
           )}
+        </section>
+
+        {/* Export Section */}
+        <section className="flex flex-col gap-gutter-xs rounded-md bg-light-surface-container/60 dark:bg-dark-surface-container-high/70 border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+          <span className="font-label text-label-sm uppercase">Test content</span>
+          <p className="text-xs text-light-on-surface-variant">Remove only the built-in sample entries. Your own records stay here.</p>
+          <button type="button" onClick={() => { if (confirm('Remove built-in test content?')) void onClearSeedEntries(); }} className="inline-flex items-center justify-center gap-2 rounded-full border border-light-error/40 px-3 py-2 text-light-error hover:bg-light-error-container">
+            <Trash2 className="w-4 h-4" /> Clean test content
+          </button>
         </section>
 
         {/* Export Section */}

@@ -85,6 +85,11 @@ function JournalView({
     toggleMedTaken,
     setMedLabel,
     setNotes,
+    setFeelings,
+    setTodos,
+    toggleMedOptional,
+    setMealImage,
+    clearEntry,
     setGratitude,
     setHappyMoment,
     setStrokes,
@@ -147,6 +152,28 @@ function JournalView({
   }, []);
 
   const activeEntry = getEntry(activeDateKey);
+
+  const uploadMealImage = async (slot: import('./types/journal').MealSlotKey, file: File | null) => {
+    if (!file || !cloud || !user) return;
+    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `${user.uid}/${activeDateKey}/${slot}-${Date.now()}.${ext}`;
+    const storage = cloud.storage.from('journal-images');
+    const { error } = await storage.upload(path, file, { upsert: true, contentType: file.type });
+    if (error) return;
+    setMealImage(activeDateKey, slot, path);
+  };
+  const openMealImage = async (_slot: import('./types/journal').MealSlotKey, path: string) => {
+    if (!cloud || !path) return null;
+    if (path.startsWith('http')) return path;
+    const { data, error } = await cloud.storage.from('journal-images').createSignedUrl(path, 3600);
+    return error ? null : data.signedUrl;
+  };
+  const removeMealImage = async (slot: import('./types/journal').MealSlotKey) => {
+    const path = activeEntry.meals[slot].imageUrl;
+    if (cloud && path && !path.startsWith('http')) await cloud.storage.from('journal-images').remove([path]);
+    setMealImage(activeDateKey, slot, null);
+  };
 
   const handleOpenDayInJournal = (dateKey: string) => {
     setActiveDateKey(dateKey);
@@ -218,10 +245,17 @@ function JournalView({
                 setMealText(activeDateKey, slot, text)
               }
               onToggleMedTaken={(slot) => toggleMedTaken(activeDateKey, slot)}
+              onToggleMedOptional={(slot) => toggleMedOptional(activeDateKey, slot)}
               onChangeMedLabel={(slot, label) =>
                 setMedLabel(activeDateKey, slot, label)
               }
+              onChangeMealImage={(slot, file) => uploadMealImage(slot, file)}
+              onOpenMealImage={openMealImage}
+              onRemoveMealImage={(slot) => void removeMealImage(slot)}
               onChangeNotes={(notes) => setNotes(activeDateKey, notes)}
+              onChangeFeelings={(feelings) => setFeelings(activeDateKey, feelings)}
+              onChangeTodos={(todos) => setTodos(activeDateKey, todos)}
+              onClearDay={() => clearEntry(activeDateKey)}
               onChangeGratitude={(idx, val) =>
                 setGratitude(activeDateKey, idx, val)
               }
@@ -252,6 +286,7 @@ function JournalView({
         onSyncLocalToCloud={syncLocalGuestToCloud}
         onImportEntries={importEntries}
         onClearAllEntries={clearAllEntries}
+        onClearSeedEntries={journal.clearSeedEntries}
       />
 
       <GuideModal

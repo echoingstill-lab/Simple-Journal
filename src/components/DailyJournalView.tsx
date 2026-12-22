@@ -13,6 +13,9 @@ import {
   RefreshCw,
   Trash2,
   Undo2,
+  ImagePlus,
+  Plus,
+  X,
 } from 'lucide-react';
 import {
   DailyJournalEntry,
@@ -21,6 +24,7 @@ import {
   MealSource,
   PencilTool,
   Stroke,
+  TodoSection,
 } from '../types/journal';
 import {
   formatSlashDate,
@@ -49,8 +53,15 @@ interface DailyJournalViewProps {
   ) => void;
   onChangeMealText: (slot: MealSlotKey, text: string) => void;
   onToggleMedTaken: (slot: MealSlotKey) => void;
+  onToggleMedOptional: (slot: MealSlotKey) => void;
   onChangeMedLabel: (slot: MealSlotKey, label: string) => void;
+  onChangeMealImage: (slot: MealSlotKey, file: File | null) => Promise<void>;
+  onOpenMealImage: (slot: MealSlotKey, path: string) => Promise<string | null>;
+  onRemoveMealImage: (slot: MealSlotKey) => void;
   onChangeNotes: (notes: string) => void;
+  onChangeFeelings: (feelings: string) => void;
+  onChangeTodos: (todos: TodoSection[]) => void;
+  onClearDay: () => void;
   onChangeGratitude: (index: number, value: string) => void;
   onChangeHappyMoment: (happyMoment: string) => void;
   onChangeStrokes: (target: 'notes' | 'highlight', strokes: Stroke[]) => void;
@@ -78,6 +89,26 @@ const CORE_MEAL_KEYS: MealSlotKey[] = ['am', 'noon', 'pm'];
 
 const MEAL_SOURCES: Exclude<MealSource, null>[] = ['Home', 'Takeout', 'Out'];
 
+function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void }) {
+  const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const update = (index: number, patch: Partial<TodoSection>) => onChange(sections.map((s, i) => i === index ? { ...s, ...patch } : s));
+  return <div className="flex flex-col gap-2 text-sm">
+    {sections.map((section, si) => <div key={section.id} className="rounded border border-light-outline-variant/70 p-2">
+      <div className="flex items-center gap-2">
+        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 border-b border-light-outline-variant p-0 font-semibold focus:ring-0" />
+        <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`}><X className="w-4 h-4" /></button>
+      </div>
+      {section.items.map((item, ii) => <div key={item.id} className="flex items-center gap-2 py-1">
+        <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} />
+        <input value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
+        <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO"><X className="w-3 h-3" /></button>
+      </div>)}
+      <button type="button" className="inline-flex items-center gap-1 text-xs opacity-70" onClick={() => update(si, { items: [...section.items, { id: id(), text: '', done: false }] })}><Plus className="w-3 h-3" /> Add item</button>
+    </div>)}
+    <button type="button" className="inline-flex items-center gap-1 self-start text-xs" onClick={() => onChange([...sections, { id: id(), title: '', items: [{ id: id(), text: '', done: false }] }])}><Plus className="w-3 h-3" /> Add section</button>
+  </div>;
+}
+
 export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   dateKey,
   entry,
@@ -91,8 +122,15 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   onToggleMealSource,
   onChangeMealText,
   onToggleMedTaken,
+  onToggleMedOptional,
   onChangeMedLabel,
+  onChangeMealImage,
+  onOpenMealImage,
+  onRemoveMealImage,
   onChangeNotes,
+  onChangeFeelings,
+  onChangeTodos,
+  onClearDay,
   onChangeGratitude,
   onChangeHappyMoment,
   onChangeStrokes,
@@ -103,12 +141,14 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   const [dateInput, setDateInput] = useState(() => formatSlashDate(dateKey));
   const [strokeHistory, setStrokeHistory] = useState<('notes' | 'highlight')[]>([]);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
     setEditingMedSlot(null);
     setDateInput(formatSlashDate(dateKey));
     setStrokeHistory([]);
     setConfirmingClear(false);
+    setPreviewImage(null);
   }, [dateKey]);
 
   useEffect(() => {
@@ -194,6 +234,8 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
     (key) =>
       Boolean(entry.meals[key].text.trim()) || entry.meals[key].source !== null
   ).length;
+  const todos = entry.todos ?? [];
+  const updateTodo = (next: TodoSection[]) => onChangeTodos(next);
 
   return (
     <>
@@ -208,6 +250,10 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             className={`w-8 h-8 rounded-full inline-flex items-center justify-center bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high ${tactileMotion}`}
           >
             <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => { if (confirm('Delete all records for this day?')) onClearDay(); }} aria-label="Delete this day" title="Delete this day"
+            className={`w-8 h-8 rounded-full inline-flex items-center justify-center border border-light-error/40 text-light-error hover:bg-light-error-container ${tactileMotion}`}>
+            <Trash2 className="w-4 h-4" aria-hidden="true" />
           </button>
 
           <div className="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-gutter-sm whitespace-nowrap">
@@ -271,6 +317,10 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           >
             <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="font-label text-label-sm">Pick Past Date</span>
+          </button>
+          <button type="button" onClick={() => { if (confirm('Delete all records for this day?')) onClearDay(); }} aria-label="Delete this day" title="Delete this day"
+            className={`w-7 h-7 rounded-full inline-flex items-center justify-center border border-light-error/40 text-light-error hover:bg-light-error-container ${tactileMotion}`}>
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -513,6 +563,17 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           aria-hidden="true"
                         />
                       </button>
+                      <label className="inline-flex items-center gap-1 text-[10px] text-light-on-surface-variant cursor-pointer">
+                        <input type="checkbox" checked={Boolean(slot.medOptional)} onChange={() => onToggleMedOptional(row.key)} /> optional
+                      </label>
+                      <label className="inline-flex items-center gap-1 cursor-pointer text-light-on-surface-variant" title="Add meal image">
+                        <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                        <input className="sr-only" type="file" accept="image/*" onChange={(e) => void onChangeMealImage(row.key, e.target.files?.[0] ?? null)} />
+                      </label>
+                      {slot.imageUrl && <>
+                        <button type="button" onClick={async () => setPreviewImage(await onOpenMealImage(row.key, slot.imageUrl ?? ''))} aria-label={`Open ${row.label} meal image`} className="text-xs underline">view</button>
+                        <button type="button" onClick={() => onRemoveMealImage(row.key)} aria-label={`Remove ${row.label} meal image`}><X className="w-3 h-3" /></button>
+                      </>}
                     </div>
                   </div>
                 );
@@ -529,7 +590,8 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   NOTES
                 </span>
               </div>
-              <div className="relative flex-1 min-h-[220px] md:min-h-[clamp(260px,36vh,680px)] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col">
+              <div className="relative flex-1 min-h-[220px] md:min-h-[clamp(260px,36vh,680px)] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col gap-2">
+                <TodoEditor sections={todos} onChange={updateTodo} />
                 <AutoResizeTextarea
                   allowFlexGrow
                   minHeightPx={204}
@@ -541,7 +603,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       ? 'Type what you did today, or switch to Pencil in the top bar to handwrite...'
                       : 'Type what you did today...'
                   }
-                  className="w-full flex-1 min-w-0 bg-transparent border-0 p-gutter-xs font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed break-words [overflow-wrap:anywhere]"
+                  className="w-full min-h-16 min-w-0 bg-transparent border-0 p-gutter-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:ring-0 leading-relaxed break-words [overflow-wrap:anywhere]"
                 />
                 <HandwritingCanvas
                   active={isPencil}
@@ -551,6 +613,11 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   ariaLabel="Handwriting layer for What I Did Today"
                 />
               </div>
+            </div>
+
+            <div className="flex flex-col gap-gutter-xs min-w-0 rounded-md border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm">
+              <h2 className="font-headline text-headline-md italic">* Feelings</h2>
+              <AutoResizeTextarea value={entry.feelings ?? ''} onChange={(e) => onChangeFeelings(e.target.value)} aria-label="Feelings" placeholder="How are you feeling today?" className="w-full bg-transparent border-0 p-0" />
             </div>
           </div>
 
@@ -635,6 +702,13 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           </div>
         </article>
       </section>
+
+      {previewImage && <div className="fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center" role="dialog" aria-label="Meal image preview" onClick={() => setPreviewImage(null)}>
+        <div className="relative max-h-[90vh] max-w-[90vw] rounded-lg bg-light-surface p-2" onClick={(e) => e.stopPropagation()}>
+          <button type="button" aria-label="Close meal image" onClick={() => setPreviewImage(null)} className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-white"><X className="w-4 h-4" /></button>
+          <img src={previewImage} alt="Meal" className="max-h-[86vh] max-w-[86vw] object-contain" />
+        </div>
+      </div>}
 
       {/* Floating Pencil Dock */}
       {isPencil && (

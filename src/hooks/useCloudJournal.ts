@@ -233,5 +233,11 @@ export function useCloudJournal(uid: string) {
         entries: mode === 'merge' ? { ...current.current.entries, ...entries } : entries });
     },
     clearAllEntries: async () => change(empty),
+    clearSeedEntries: async () => {
+      const cleaned = Object.fromEntries(Object.entries(current.current.entries).filter(([date, entry]) =>
+        !SEED_ENTRIES[date] || JSON.stringify(entry) !== JSON.stringify(SEED_ENTRIES[date])
+      ));
+      change({ ...current.current, entries: cleaned });
+    },
   };
 }

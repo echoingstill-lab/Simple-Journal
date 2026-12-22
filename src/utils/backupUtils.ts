@@ -37,6 +37,8 @@ function sanitizeMealSlot(raw: unknown, fallback: MealSlot): MealSlot {
         ? obj.medLabel
         : fallback.medLabel,
     medTaken: typeof obj.medTaken === 'boolean' ? obj.medTaken : fallback.medTaken,
+    medOptional: typeof obj.medOptional === 'boolean' ? obj.medOptional : Boolean(fallback.medOptional),
+    imageUrl: typeof obj.imageUrl === 'string' ? obj.imageUrl : null,
   };
 }
 
@@ -103,6 +105,8 @@ function sanitizeEntry(dateKey: string, raw: unknown): DailyJournalEntry {
       bedtime: sanitizeMealSlot(rawMeals.bedtime, base.meals.bedtime),
     },
     notes: typeof obj.notes === 'string' ? obj.notes : '',
+    feelings: typeof obj.feelings === 'string' ? obj.feelings : '',
+    todos: Array.isArray(obj.todos) ? (obj.todos as DailyJournalEntry['todos']) : [],
     gratitude,
     happyMoment: typeof obj.happyMoment === 'string' ? obj.happyMoment : '',
     strokes: {
