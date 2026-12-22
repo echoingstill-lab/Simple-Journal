@@ -16,6 +16,8 @@ export interface MealSlot {
   medLabel: string;
   medTaken: boolean;
   medOptional?: boolean;
+  optionalMedLabel?: string;
+  optionalMedTaken?: boolean;
   imageUrl?: string | null;
 }
 

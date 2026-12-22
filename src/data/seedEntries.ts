@@ -17,7 +17,7 @@ export function createEmptyEntry(
       am: { source: null, text: '', medLabel: medLabels.am, medTaken: false, medOptional: false, imageUrl: null },
       noon: { source: null, text: '', medLabel: medLabels.noon, medTaken: false, medOptional: false, imageUrl: null },
       pm: { source: null, text: '', medLabel: medLabels.pm, medTaken: false, medOptional: false, imageUrl: null },
-      bedtime: { source: null, text: '', medLabel: medLabels.bedtime, medTaken: false, medOptional: true, imageUrl: null },
+      bedtime: { source: null, text: '', medLabel: medLabels.bedtime, medTaken: false, medOptional: false, optionalMedLabel: '', optionalMedTaken: false, imageUrl: null },
     },
     notes: '',
     feelings: '',

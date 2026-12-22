@@ -88,6 +88,8 @@ function JournalView({
     setFeelings,
     setTodos,
     toggleMedOptional,
+    setOptionalMedLabel,
+    toggleOptionalMedTaken,
     setMealImage,
     clearEntry,
     setGratitude,
@@ -246,6 +248,8 @@ function JournalView({
               }
               onToggleMedTaken={(slot) => toggleMedTaken(activeDateKey, slot)}
               onToggleMedOptional={(slot) => toggleMedOptional(activeDateKey, slot)}
+              onChangeOptionalMedLabel={(slot, label) => setOptionalMedLabel(activeDateKey, slot, label)}
+              onToggleOptionalMedTaken={(slot) => toggleOptionalMedTaken(activeDateKey, slot)}
               onChangeMedLabel={(slot, label) =>
                 setMedLabel(activeDateKey, slot, label)
               }

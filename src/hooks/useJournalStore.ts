@@ -161,6 +161,8 @@ function clampMealSlot(slot: MealSlot, fallbackLabel: string): MealSlot {
     medLabel,
     medTaken: Boolean(slot.medTaken),
     medOptional: Boolean(slot.medOptional),
+    optionalMedLabel: (slot.optionalMedLabel || '').trim().slice(0, MAX_MED_LABEL_LEN),
+    optionalMedTaken: Boolean(slot.optionalMedTaken),
     imageUrl: typeof slot.imageUrl === 'string' ? slot.imageUrl : null,
   };
 }
@@ -227,6 +229,8 @@ function parseFirestoreEntry(
           : fallback.medLabel,
       medTaken: typeof obj.medTaken === 'boolean' ? obj.medTaken : fallback.medTaken,
       medOptional: typeof obj.medOptional === 'boolean' ? obj.medOptional : Boolean(fallback.medOptional),
+      optionalMedLabel: typeof obj.optionalMedLabel === 'string' ? obj.optionalMedLabel.slice(0, MAX_MED_LABEL_LEN) : (fallback.optionalMedLabel || ''),
+      optionalMedTaken: typeof obj.optionalMedTaken === 'boolean' ? obj.optionalMedTaken : Boolean(fallback.optionalMedTaken),
       imageUrl: typeof obj.imageUrl === 'string' ? obj.imageUrl : null,
     };
   };
@@ -1081,6 +1085,18 @@ export function useJournalActions(
     }));
   }, [updateEntry]);
 
+  const setOptionalMedLabel = useCallback((dateKey: string, slot: MealSlotKey, label: string) => {
+    updateEntry(dateKey, (entry) => ({
+      ...entry, meals: { ...entry.meals, [slot]: { ...entry.meals[slot], optionalMedLabel: label.slice(0, MAX_MED_LABEL_LEN), medOptional: Boolean(label.trim()) } },
+    }));
+  }, [updateEntry]);
+
+  const toggleOptionalMedTaken = useCallback((dateKey: string, slot: MealSlotKey) => {
+    updateEntry(dateKey, (entry) => ({
+      ...entry, meals: { ...entry.meals, [slot]: { ...entry.meals[slot], optionalMedTaken: !entry.meals[slot].optionalMedTaken } },
+    }));
+  }, [updateEntry]);
+
   const setMealImage = useCallback((dateKey: string, slot: MealSlotKey, imageUrl: string | null) => {
     updateEntry(dateKey, (entry) => ({
       ...entry, meals: { ...entry.meals, [slot]: { ...entry.meals[slot], imageUrl } },
@@ -1157,6 +1173,8 @@ export function useJournalActions(
     setFeelings,
     setTodos,
     toggleMedOptional,
+    setOptionalMedLabel,
+    toggleOptionalMedTaken,
     setMealImage,
     clearEntry,
     clearSeedEntries,

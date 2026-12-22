@@ -38,6 +38,8 @@ function sanitizeMealSlot(raw: unknown, fallback: MealSlot): MealSlot {
         : fallback.medLabel,
     medTaken: typeof obj.medTaken === 'boolean' ? obj.medTaken : fallback.medTaken,
     medOptional: typeof obj.medOptional === 'boolean' ? obj.medOptional : Boolean(fallback.medOptional),
+    optionalMedLabel: typeof obj.optionalMedLabel === 'string' ? obj.optionalMedLabel : (fallback.optionalMedLabel || ''),
+    optionalMedTaken: typeof obj.optionalMedTaken === 'boolean' ? obj.optionalMedTaken : Boolean(fallback.optionalMedTaken),
     imageUrl: typeof obj.imageUrl === 'string' ? obj.imageUrl : null,
   };
 }
