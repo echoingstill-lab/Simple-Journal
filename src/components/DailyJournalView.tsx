@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   CalendarCheck2,
@@ -93,8 +93,19 @@ const MEAL_SOURCES: Exclude<MealSource, null>[] = ['Home', 'Takeout', 'Out'];
 
 function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const pendingFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    const target = document.querySelector<HTMLInputElement>(`[data-todo-item-id="${pendingFocus.current}"]`);
+    pendingFocus.current = null;
+    target?.focus();
+  }, [sections]);
   const update = (index: number, patch: Partial<TodoSection>) => onChange(sections.map((s, i) => i === index ? { ...s, ...patch } : s));
-  const addItem = (index: number) => update(index, { items: [...sections[index].items, { id: id(), text: '', done: false }] });
+  const addItem = (index: number, focus = false) => {
+    const newItem = { id: id(), text: '', done: false };
+    if (focus) pendingFocus.current = newItem.id;
+    update(index, { items: [...sections[index].items, newItem] });
+  };
   return <div className="flex flex-col gap-3 text-body-md">
     {sections.map((section, si) => <div key={section.id} className="rounded border border-light-outline-variant/70 p-3">
       <div className="flex items-center gap-3">
@@ -103,7 +114,7 @@ function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange:
       </div>
       {section.items.map((item, ii) => <div key={item.id} className="flex items-center gap-3 py-2">
         <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} />
-        <input value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(si); } }} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
+        <input data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
         <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO"><X className="w-3 h-3" /></button>
       </div>)}
       <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
@@ -581,7 +592,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                       >
                         <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
                       </button>
-                      <input value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 font-body text-body-md focus:ring-0" />
+                      <AutoResizeTextarea value={slot.optionalMedLabel ?? ''} onChange={(e) => onChangeOptionalMedLabel(row.key, e.target.value)} placeholder="药名" aria-label={`${row.label} optional medication name`} className="w-full min-w-0 bg-transparent border-0 border-b border-light-outline-variant p-0 font-body text-body-md lg:text-body-lg leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" />
                     </div>
                   </div>
                 );
