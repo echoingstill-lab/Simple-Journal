@@ -130,7 +130,7 @@ function EditableJournalText({
   </button>;
 }
 
-function SubtaskList({ subtasks, onChange }: { subtasks: TodoSubtask[]; onChange: (next: TodoSubtask[]) => void }) {
+function SubtaskList({ subtasks, onChange, onMovePrevious, onMoveNext }: { subtasks: TodoSubtask[]; onChange: (next: TodoSubtask[]) => void; onMovePrevious: () => void; onMoveNext: () => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -157,7 +157,9 @@ function SubtaskList({ subtasks, onChange }: { subtasks: TodoSubtask[]; onChange
       <div key={subtask.id} className="flex items-start gap-2 min-w-0">
         <input type="checkbox" checked={subtask.done} onChange={(e) => onChange(subtasks.map((x) => x.id === subtask.id ? { ...x, done: e.target.checked } : x))} className="mt-1 shrink-0" aria-label="Complete subtask" />
         <button type="button" onDoubleClick={() => setEditingId(subtask.id)} title="双击修改子任务" className={`flex-1 min-w-0 text-left font-body text-body-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${subtask.done ? 'line-through opacity-50' : ''}`}>{subtask.text || '子任务'}</button>
-        <button type="button" onClick={() => { if (window.confirm('删除这个子任务？')) onChange(subtasks.filter((x) => x.id !== subtask.id)); }} aria-label="Delete subtask" title="Delete subtask" className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
+        <button type="button" onClick={onMovePrevious} aria-label="Move subtask to yesterday" title="Move main TODO to yesterday" className="opacity-60 hover:opacity-100"><ChevronLeft className="w-3 h-3" /></button>
+        <button type="button" onClick={onMoveNext} aria-label="Move subtask to tomorrow" title="Move main TODO to tomorrow" className="opacity-60 hover:opacity-100"><ChevronRight className="w-3 h-3" /></button>
+        <button type="button" onClick={() => onChange(subtasks.filter((x) => x.id !== subtask.id))} aria-label="Delete subtask" title="Delete subtask" className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
       </div>
     ))}
   </div>;
@@ -257,7 +259,7 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviou
               <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('将这个 TODO 复制到明天？')) onMoveItem(section.id, item.id); }} aria-label="Move TODO to tomorrow" title="Move to tomorrow"><ChevronRight className="w-3 h-3" /></button>
               <button type="button" onClick={(e) => { e.stopPropagation(); update(si, { items: section.items.filter((_, i) => i !== ii) }); }} aria-label="Delete TODO" title="Delete TODO"><X className="w-3 h-3" /></button>
             </div>
-            {expandedSubtasks.has(item.id) && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} />}
+            {(expandedSubtasks.has(item.id) || (item.subtasks?.length ?? 0) > 0) && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} onMovePrevious={() => { if (window.confirm('将这个主 TODO 和子任务复制到前一天？')) onMovePreviousItem(section.id, item.id); }} onMoveNext={() => { if (window.confirm('将这个主 TODO 和子任务复制到明天？')) onMoveItem(section.id, item.id); }} />}
           </div>;
         })}
         <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
