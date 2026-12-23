@@ -783,13 +783,13 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             <div className="flex-none flex flex-col gap-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-headline text-headline-md italic text-light-on-surface dark:text-dark-on-surface">* Smoking</h2>
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">今日总数：{smokingTotal}</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Total: {smokingTotal}</span>
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {([['am', 'AM'], ['noon', 'NOON'], ['pm', 'PM'], ['bedtime', 'BEDTIME']] as const).map(([slot, label]) => (
                   <label key={slot} className="flex flex-col items-center gap-1 text-center font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {label}
-                    <input type="number" min={0} max={99} value={smokingValues[slot]} onChange={(e) => onChangeSmoking(slot, Number(e.target.value))} className="w-full rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-transparent px-2 py-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-center focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={smokingValues[slot]} onChange={(e) => { const digits = e.target.value.replace(/\D/g, "").slice(0, 2); onChangeSmoking(slot, digits === "" ? 0 : Number(digits)); }} className="w-full rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-transparent px-2 py-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-center focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
                   </label>
                 ))}
               </div>
