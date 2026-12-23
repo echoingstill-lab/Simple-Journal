@@ -65,8 +65,8 @@ interface DailyJournalViewProps {
   onChangeTodos: (todos: TodoSection[]) => void;
   onChangeTodosAll: (todos: TodoSection[]) => void;
   onChangeSmoking: (slot: 'am' | 'noon' | 'pm' | 'bedtime', value: number) => void;
-  onMoveTodoToTomorrow: (sectionId: string, itemId: string) => void;
-  onMoveTodoToYesterday: (sectionId: string, itemId: string) => void;
+  onMoveTodoToTomorrow: (sectionId: string, itemId: string, subtaskId?: string) => void;
+  onMoveTodoToYesterday: (sectionId: string, itemId: string, subtaskId?: string) => void;
   onClearDay: () => void;
   onChangeGratitude: (index: number, value: string) => void;
   onChangeHappyMoment: (happyMoment: string) => void;
@@ -130,7 +130,7 @@ function EditableJournalText({
   </button>;
 }
 
-function SubtaskList({ subtasks, onChange, onMovePrevious, onMoveNext }: { subtasks: TodoSubtask[]; onChange: (next: TodoSubtask[]) => void; onMovePrevious: () => void; onMoveNext: () => void }) {
+function SubtaskList({ subtasks, onChange, onMovePrevious, onMoveNext }: { subtasks: TodoSubtask[]; onChange: (next: TodoSubtask[]) => void; onMovePrevious: (subtaskId: string) => void; onMoveNext: (subtaskId: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -150,21 +150,21 @@ function SubtaskList({ subtasks, onChange, onMovePrevious, onMoveNext }: { subta
     {subtasks.map((subtask, index) => editingId === subtask.id ? (
       <AutoResizeTextarea key={subtask.id} autoFocus data-todo-subtask-id={subtask.id} value={subtask.text}
         onChange={(e) => onChange(subtasks.map((x) => x.id === subtask.id ? { ...x, text: e.target.value } : x))}
-        onBlur={() => setEditingId((current) => current === subtask.id ? null : current)}
+        onBlur={() => { if (!subtask.text.trim()) onChange(subtasks.filter((x) => x.id !== subtask.id)); setEditingId((current) => current === subtask.id ? null : current); }}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(index); } else if (e.key === 'Escape') { e.preventDefault(); if (!subtask.text.trim()) onChange(subtasks.filter((x) => x.id !== subtask.id)); setEditingId(null); } }}
         placeholder="子任务" aria-label="Edit subtask" className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-sm leading-relaxed focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" />
     ) : (
       <div key={subtask.id} className="flex items-start gap-2 min-w-0">
         <input type="checkbox" checked={subtask.done} onChange={(e) => onChange(subtasks.map((x) => x.id === subtask.id ? { ...x, done: e.target.checked } : x))} className="mt-1 shrink-0" aria-label="Complete subtask" />
         <button type="button" onDoubleClick={() => setEditingId(subtask.id)} title="双击修改子任务" className={`flex-1 min-w-0 text-left font-body text-body-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${subtask.done ? 'line-through opacity-50' : ''}`}>{subtask.text || '子任务'}</button>
-        <button type="button" onClick={onMovePrevious} aria-label="Move subtask to yesterday" title="Move main TODO to yesterday" className="opacity-60 hover:opacity-100"><ChevronLeft className="w-3 h-3" /></button>
-        <button type="button" onClick={onMoveNext} aria-label="Move subtask to tomorrow" title="Move main TODO to tomorrow" className="opacity-60 hover:opacity-100"><ChevronRight className="w-3 h-3" /></button>
+        <button type="button" onClick={() => onMovePrevious(subtask.id)} aria-label="Move subtask to yesterday" title="Move main TODO to yesterday" className="opacity-60 hover:opacity-100"><ChevronLeft className="w-3 h-3" /></button>
+        <button type="button" onClick={() => onMoveNext(subtask.id)} aria-label="Move subtask to tomorrow" title="Move main TODO to tomorrow" className="opacity-60 hover:opacity-100"><ChevronRight className="w-3 h-3" /></button>
         <button type="button" onClick={() => onChange(subtasks.filter((x) => x.id !== subtask.id))} aria-label="Delete subtask" title="Delete subtask" className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
       </div>
     ))}
   </div>;
 }
-function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviousItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onChangeAll: (next: TodoSection[]) => void; onMoveItem: (sectionId: string, itemId: string) => void; onMovePreviousItem: (sectionId: string, itemId: string) => void }) {
+function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviousItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onChangeAll: (next: TodoSection[]) => void; onMoveItem: (sectionId: string, itemId: string, subtaskId?: string) => void; onMovePreviousItem: (sectionId: string, itemId: string, subtaskId?: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
   const pendingSubtaskFocus = useRef<string | null>(null);
@@ -251,15 +251,15 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviou
           const itemEditing = editingItemId?.sectionId === section.id && editingItemId.itemId === item.id, itemActive = activeItemId?.sectionId === section.id && activeItemId.itemId === item.id;
           return <div key={item.id} onPointerEnter={() => reorderItems(section.id, item.id)} onPointerUp={endPointer} className={`group/item flex flex-wrap items-start gap-3 py-2 min-w-0 ${draggingItem.current?.itemId === item.id ? 'opacity-60' : ''}`}>
             <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} className="mt-1 shrink-0" />
-            {itemEditing ? <AutoResizeTextarea autoFocus data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onBlur={() => { editOriginal.current = null; setEditingItemId((current) => current?.itemId === item.id ? null : current); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); if (!item.text.trim()) update(si, { items: section.items.filter((_, i) => i !== ii) }); else setEditingItemId(null); } else if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addSubtask(si, ii, true); } else if (e.key === 'Enter') { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} />
-              : <button type="button" onClick={() => setActiveItemId({ sectionId: section.id, itemId: item.id })} onDoubleClick={() => { editOriginal.current = { sectionId: section.id, itemId: item.id, text: item.text }; setEditingItemId({ sectionId: section.id, itemId: item.id }); }} onPointerDown={() => beginLongPress('item', section.id, item.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className={`flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-body text-body-md leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} title="单击显示操作，双击修改，长按拖拽排序">{item.text || '今天要做什么？'}</button>}
+            {itemEditing ? <AutoResizeTextarea autoFocus data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onBlur={() => { editOriginal.current = null; if (!item.text.trim()) update(si, { items: section.items.filter((_, i) => i !== ii) }); setEditingItemId((current) => current?.itemId === item.id ? null : current); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); if (!item.text.trim()) update(si, { items: section.items.filter((_, i) => i !== ii) }); else setEditingItemId(null); } else if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addSubtask(si, ii, true); } else if (e.key === 'Enter') { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} />
+              : <button type="button" onClick={() => setActiveItemId({ sectionId: section.id, itemId: item.id })} onDoubleClick={() => { editOriginal.current = { sectionId: section.id, itemId: item.id, text: item.text }; setEditingItemId({ sectionId: section.id, itemId: item.id }); }} onPointerDown={() => beginLongPress('item', section.id, item.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className={`flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-body text-body-md leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : item.movedDirection ? 'opacity-60' : ''}`} title="单击显示操作，双击修改，长按拖拽排序">{item.movedDirection && <span className="mr-1" aria-hidden="true">{item.movedDirection === 'next' ? '→' : '←'}</span>}{item.text || '今天要做什么？'}</button>}
             <div className={`${itemActive ? 'opacity-100' : 'opacity-0'} group-hover/item:opacity-100 transition-opacity flex items-center gap-1 shrink-0`}>
               <button type="button" onClick={(e) => { e.stopPropagation(); addSubtask(si, ii); }} aria-label="Add subtask" title="Add subtask"><Plus className="w-3 h-3" /></button>
               <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('将这个 TODO 复制到前一天？')) onMovePreviousItem(section.id, item.id); }} aria-label="Move TODO to yesterday" title="Move to yesterday"><ChevronLeft className="w-3 h-3" /></button>
               <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('将这个 TODO 复制到明天？')) onMoveItem(section.id, item.id); }} aria-label="Move TODO to tomorrow" title="Move to tomorrow"><ChevronRight className="w-3 h-3" /></button>
               <button type="button" onClick={(e) => { e.stopPropagation(); update(si, { items: section.items.filter((_, i) => i !== ii) }); }} aria-label="Delete TODO" title="Delete TODO"><X className="w-3 h-3" /></button>
             </div>
-            {(expandedSubtasks.has(item.id) || (item.subtasks?.length ?? 0) > 0) && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} onMovePrevious={() => { if (window.confirm('将这个主 TODO 和子任务复制到前一天？')) onMovePreviousItem(section.id, item.id); }} onMoveNext={() => { if (window.confirm('将这个主 TODO 和子任务复制到明天？')) onMoveItem(section.id, item.id); }} />}
+            {(expandedSubtasks.has(item.id) || (item.subtasks?.length ?? 0) > 0) && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} onMovePrevious={(subtaskId) => { if (window.confirm('将这个主 TODO 和当前子任务复制到前一天？')) onMovePreviousItem(section.id, item.id, subtaskId); }} onMoveNext={(subtaskId) => { if (window.confirm('将这个主 TODO 和当前子任务复制到明天？')) onMoveItem(section.id, item.id, subtaskId); }} />}
           </div>;
         })}
         <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>

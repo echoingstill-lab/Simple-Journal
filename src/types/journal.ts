@@ -32,6 +32,7 @@ export interface TodoItem {
   text: string;
   done: boolean;
   subtasks?: TodoSubtask[];
+  movedDirection?: 'previous' | 'next';
 }
 
 export interface TodoSection {

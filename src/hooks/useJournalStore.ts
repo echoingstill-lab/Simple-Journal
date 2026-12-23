@@ -193,7 +193,7 @@ function sanitizeEntryForCloud(
       id: String(section.id).slice(0, 80),
       title: String(section.title || '').slice(0, 120),
       items: (section.items || []).slice(0, 50).map((item) => ({
-        id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done), subtasks: (item.subtasks || []).slice(0, 20).map((subtask) => ({ id: String(subtask.id).slice(0, 80), text: String(subtask.text || '').slice(0, 300), done: Boolean(subtask.done) })),
+        id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done), movedDirection: item.movedDirection === 'previous' || item.movedDirection === 'next' ? item.movedDirection : undefined, subtasks: (item.subtasks || []).slice(0, 20).map((subtask) => ({ id: String(subtask.id).slice(0, 80), text: String(subtask.text || '').slice(0, 300), done: Boolean(subtask.done) })),
       })),
     })),
     smoking: {
@@ -307,7 +307,7 @@ export function isEntryMeaningful(entry: DailyJournalEntry | undefined): boolean
   const hasGratitude = entry.gratitude.some((g) => Boolean(g.trim()));
   const hasHappy = Boolean(entry.happyMoment.trim());
   const hasFeelings = Boolean(entry.feelings?.trim());
-  const hasTodos = Boolean(entry.todos?.some((section) => section.title.trim() || section.items.some((item) => item.text.trim())));
+  const hasTodos = Boolean(entry.todos?.some((section) => section.items.some((item) => item.text.trim() || item.subtasks?.some((subtask) => subtask.text.trim()))));
   const hasMealImages = Object.values(entry.meals).some((meal) => Boolean(meal.imageUrl));
   const hasStrokes =
     entry.strokes.notes.length > 0 || entry.strokes.highlight.length > 0;
@@ -937,13 +937,12 @@ export function useJournalActions(
       const previousKey = previousDate.toISOString().slice(0, 10);
       const previous = store.entries[previousKey];
       if (!previous?.todos?.length) return empty;
-      return {
-        ...empty,
-        todos: previous.todos.map((section) => ({
-          ...section,
-          items: [],
-        })),
-      };
+      const previousShells = previous.todos.map((section) => ({ ...section, items: [] }));
+      if (existing?.todos?.length) {
+        const existingByTitle = new Map(existing.todos.map((section) => [section.title, section]));
+        return { ...existing, todos: previousShells.map((shell) => existingByTitle.get(shell.title) ?? shell) };
+      }
+      return { ...empty, todos: previousShells };
     },
     [store.entries, store.defaultMedLabels]
   );
@@ -1118,20 +1117,41 @@ export function useJournalActions(
     updateEntry(dateKey, (entry) => ({ ...entry, smoking: { am: 0, noon: 0, pm: 0, bedtime: 0, ...entry.smoking, [slot]: Math.max(0, Math.min(99, Math.round(value || 0))) } }));
   }, [updateEntry]);
 
-  const moveTodoToDate = useCallback((fromDate: string, toDate: string, sectionId: string, itemId: string) => {
+  const moveTodoToDate = useCallback((fromDate: string, toDate: string, sectionId: string, itemId: string, subtaskId?: string) => {
+    const direction: 'next' | 'previous' = toDate > fromDate ? 'next' : 'previous';
     setStore((prev) => {
       const source = prev.entries[fromDate] ?? createEmptyEntry(fromDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
       const section = (source.todos ?? []).find((s) => s.id === sectionId);
       const item = section?.items.find((i) => i.id === itemId);
       if (!section || !item) return prev;
+      const selectedSubtasks = subtaskId
+        ? (item.subtasks ?? []).filter((subtask) => subtask.id === subtaskId)
+        : item.subtasks;
+      const copied = {
+        ...item,
+        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+        movedDirection: undefined,
+        subtasks: selectedSubtasks?.map((subtask) => ({ ...subtask })),
+      };
       const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
       const targetSections = [...(target.todos ?? [])];
+      for (const sourceSection of source.todos ?? []) {
+        if (!targetSections.some((targetSection) => targetSection.title === sourceSection.title)) {
+          targetSections.push({ ...sourceSection, items: [] });
+        }
+      }
       const targetIndex = targetSections.findIndex((s) => s.title === section.title);
-      const copied = { ...item, id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}` };
       if (targetIndex >= 0) targetSections[targetIndex] = { ...targetSections[targetIndex], items: [...targetSections[targetIndex].items, copied] };
       else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: section.title, items: [copied] });
-      return { ...prev, entries: { ...prev.entries, [toDate]: { ...target, todos: targetSections } } };
+      const markedSource = {
+        ...source,
+        todos: (source.todos ?? []).map((sourceSection) => sourceSection.id === sectionId
+          ? { ...sourceSection, items: sourceSection.items.map((sourceItem) => sourceItem.id === itemId ? { ...sourceItem, movedDirection: direction } : sourceItem) }
+          : sourceSection),
+      };
+      return { ...prev, entries: { ...prev.entries, [fromDate]: markedSource, [toDate]: { ...target, todos: targetSections } } };
     });
+    scheduleEntryWrite(fromDate);
     scheduleEntryWrite(toDate);
   }, [scheduleEntryWrite]);
 
