@@ -27,6 +27,7 @@ import {
   TodoSubtask,
 } from '../types/journal';
 import {
+  supportsTodoSections,
   formatSlashDate,
   getTodayDateKey,
   getWeekdayFull,
@@ -164,7 +165,7 @@ function SubtaskList({ subtasks, onChange, onMovePrevious, onMoveNext }: { subta
     ))}
   </div>;
 }
-function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviousItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onChangeAll: DailyJournalViewProps['onChangeTodosAll']; onMoveItem: (sectionId: string, itemId: string, subtaskId?: string) => void; onMovePreviousItem: (sectionId: string, itemId: string, subtaskId?: string) => void }) {
+function TodoEditor({ grouped, sections, onChange, onChangeAll, onMoveItem, onMovePreviousItem }: { grouped: boolean; sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onChangeAll: DailyJournalViewProps['onChangeTodosAll']; onMoveItem: (sectionId: string, itemId: string, subtaskId?: string) => void; onMovePreviousItem: (sectionId: string, itemId: string, subtaskId?: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
   const pendingSubtaskFocus = useRef<string | null>(null);
@@ -226,7 +227,7 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviou
     if (from < 0 || to < 0) return;
     const next = [...sections]; const [picked] = next.splice(from, 1); next.splice(to, 0, picked);
     onChange(next);
-    if (window.confirm('将这个分区顺序应用到全部日记（包括过去的日记）？选择“取消”则仅调整今天。')) onChangeAll(next.map(({ id, title }) => ({ id, title })));
+    if (window.confirm('将这个分区顺序应用到所有使用分区的日记（从 2026/12/23 起）？选择“取消”则仅调整今天。')) onChangeAll(next.map(({ id, title }) => ({ id, title })));
   };
   const reorderItems = (targetSectionId: string, targetItemId: string) => {
     const source = draggingItem.current;
@@ -237,17 +238,22 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviou
     const [picked] = items.splice(from, 1); items.splice(to, 0, picked); update(si, { items });
   };
 
-  return <div className="flex flex-col gap-3 text-body-md">
+  const hasText = (item: TodoSection['items'][number]) =>
+    item.text.trim() || item.subtasks?.some(child => child.text.trim()) || editingItemId?.itemId === item.id;
+  if (!grouped && !sections.some(section => section.items.some(hasText))) return null;
+  return <div className={grouped ? "flex flex-col gap-3 text-body-md" : "text-body-md"}>
     {sections.map((section, si) => {
+      if (!grouped && !section.items.some(hasText)) return null;
       const isSectionEditing = editingSectionId === section.id, sectionActive = activeSectionId === section.id;
       return <div key={section.id} onPointerEnter={() => reorderSections(section.id)} onPointerUp={endPointer}
-        className={`group border border-light-outline-variant/25 p-3 ${draggingSection.current === section.id ? 'opacity-60' : ''}`}>
-        <div className="flex items-start gap-3 min-w-0">
-          {isSectionEditing ? <input autoFocus value={section.title} onChange={(e) => update(si, { title: e.target.value })} onBlur={() => { if (editOriginal.current?.sectionId === section.id && editOriginal.current.text !== section.title && window.confirm('修改这个项目的全部日期？选择“取消”则仅修改今天。')) onChangeAll(sections.map(({ id, title }) => ({ id, title })), { id: section.id, before: editOriginal.current.text }); editOriginal.current = null; setEditingSectionId(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 min-w-0 bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide focus:ring-0" />
+        className={!grouped ? "contents" : `group border border-light-outline-variant/25 p-3 ${draggingSection.current === section.id ? 'opacity-60' : ''}`}>
+        {grouped && <div className="flex items-start gap-3 min-w-0">
+          {isSectionEditing ? <input autoFocus value={section.title} onChange={(e) => update(si, { title: e.target.value })} onBlur={() => { if (editOriginal.current?.sectionId === section.id && editOriginal.current.text !== section.title && window.confirm('将标题应用到使用分区的日期（从 2026/12/23 起）？选择“取消”则仅修改今天。')) onChangeAll(sections.map(({ id, title }) => ({ id, title })), { id: section.id, before: editOriginal.current.text }); editOriginal.current = null; setEditingSectionId(null); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 min-w-0 bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide focus:ring-0" />
             : <button type="button" onClick={() => setActiveSectionId(section.id)} onDoubleClick={() => { editOriginal.current = { sectionId: section.id, text: section.title }; setEditingSectionId(section.id); }} onPointerDown={() => beginLongPress('section', section.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className="flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide break-words [overflow-wrap:anywhere]" title="单击显示操作，双击修改，长按拖拽排序">{section.title || '未命名分区'}</button>}
           <button type="button" onClick={() => { onChange(sections.filter((_, i) => i !== si)); }} aria-label={`Delete TODO section ${si + 1}`} className={`${sectionActive ? 'opacity-100' : 'opacity-0'} group-hover:opacity-100 transition-opacity shrink-0`}><X className="w-4 h-4" /></button>
-        </div>
+        </div>}
         {section.items.map((item, ii) => {
+          if (!grouped && !hasText(item)) return null;
           const itemEditing = editingItemId?.sectionId === section.id && editingItemId.itemId === item.id, itemActive = activeItemId?.sectionId === section.id && activeItemId.itemId === item.id;
           return <div key={item.id} onPointerEnter={() => reorderItems(section.id, item.id)} onPointerUp={endPointer} className={`group/item flex flex-wrap items-start gap-3 py-2 min-w-0 ${draggingItem.current?.itemId === item.id ? 'opacity-60' : ''}`}>
             <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} className="mt-1 shrink-0" />
@@ -262,10 +268,10 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem, onMovePreviou
             {(expandedSubtasks.has(item.id) || (item.subtasks?.length ?? 0) > 0) && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} onMovePrevious={(subtaskId) => { if (window.confirm('将这个主 TODO 和当前子任务复制到前一天？')) onMovePreviousItem(section.id, item.id, subtaskId); }} onMoveNext={(subtaskId) => { if (window.confirm('将这个主 TODO 和当前子任务复制到明天？')) onMoveItem(section.id, item.id, subtaskId); }} />}
           </div>;
         })}
-        <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
+        {grouped && <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>}
       </div>;
     })}
-    <button type="button" className="inline-flex items-center gap-1 self-start rounded-full px-2 py-1 font-body text-body-sm font-medium opacity-85 hover:bg-light-surface-container dark:hover:bg-dark-surface-container" onClick={() => onChange([...sections, { id: id(), title: '', items: [{ id: id(), text: '', done: false, subtasks: [] }] }])}><Plus className="w-4 h-4" /> Add section</button>
+    {grouped && <button type="button" className="inline-flex items-center gap-1 self-start rounded-full px-2 py-1 font-body text-body-sm font-medium opacity-85 hover:bg-light-surface-container dark:hover:bg-dark-surface-container" onClick={() => onChange([...sections, { id: id(), title: '', items: [{ id: id(), text: '', done: false, subtasks: [] }] }])}><Plus className="w-4 h-4" /> Add section</button>}
   </div>;
 }
 export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
@@ -836,7 +842,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 </span>
               </div>
               <div className="relative flex-none min-h-[300px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col gap-2">
-                <TodoEditor key={dateKey} sections={todos} onChange={updateTodo} onChangeAll={onChangeTodosAll} onMoveItem={onMoveTodoToTomorrow} onMovePreviousItem={onMoveTodoToYesterday} />
+                <TodoEditor key={dateKey} grouped={supportsTodoSections(dateKey)} sections={todos} onChange={updateTodo} onChangeAll={onChangeTodosAll} onMoveItem={onMoveTodoToTomorrow} onMovePreviousItem={onMoveTodoToYesterday} />
                 <EditableJournalText
                   allowFlexGrow minHeightPx={204} value={entry.notes}
                   onChange={onChangeNotes} ariaLabel="What I Did Today"

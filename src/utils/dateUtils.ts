@@ -1,3 +1,6 @@
+// Fixed rollout date so tomorrow does not hide today's saved layout.
+export const supportsTodoSections = (dateKey: string) => dateKey >= '2026-12-23';
+
 export function toDateKey(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');

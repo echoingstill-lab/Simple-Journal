@@ -8,6 +8,7 @@ import {
 import { DailyJournalEntry } from '../types/journal';
 import { hasHandwriting, isEntryMeaningful } from '../hooks/useJournalStore';
 import {
+  supportsTodoSections,
   formatSlashDate,
   getMonthLabel,
   getMonthMatrix,
@@ -100,7 +101,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   const completedTodoSections = (selectedEntry?.todos ?? []).map((section) => ({
     id: section.id,
-    title: section.title,
+    title: supportsTodoSections(selectedDateKey) ? section.title : '',
     items: section.items.flatMap((item) => [
       ...(item.done && item.text.trim() ? [{ id: item.id, text: item.text, child: false }] : []),
       ...(item.subtasks ?? []).filter((subtask) => subtask.done && subtask.text.trim())

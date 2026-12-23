@@ -1,4 +1,4 @@
-import { getTodayDateKey } from '../utils/dateUtils';
+import { getTodayDateKey, supportsTodoSections } from '../utils/dateUtils';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account as User } from '../cloud';
 import {
@@ -40,7 +40,7 @@ type SectionHeader = Pick<TodoSection, 'id' | 'title'>;
 
 function dailySections(store: AuroraStoreData, date: string): TodoSection[] {
   const own = store.entries[date]?.todos ?? [];
-  if (date < getTodayDateKey()) return own;
+  if (!supportsTodoSections(date) || date < getTodayDateKey()) return own;
 
   const prior = Object.keys(store.entries).filter(key =>
     key < date && store.entries[key].todos?.some(section => section.title.trim())
@@ -982,7 +982,7 @@ export function useJournalActions(
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
       const entry = store.entries[dateKey] ?? createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
-      if (dateKey < getTodayDateKey()) return entry;
+      if (!supportsTodoSections(dateKey) || dateKey < getTodayDateKey()) return entry;
       return { ...entry, todos: dailySections(store, dateKey) };
     },
     [store.entries, store.defaultMedLabels]
@@ -1145,6 +1145,7 @@ export function useJournalActions(
   const setTodosAllDates = useCallback((headers: SectionHeader[], rename?: { id: string; before: string }) => {
     const dates: string[] = [];
     for (const [day, entry] of Object.entries(storeRef.current.entries)) {
+      if (!supportsTodoSections(day)) continue;
       const own = entry.todos;
       if (!own?.length) continue;
       const todos = applyLayout(own, headers, rename);
@@ -1184,10 +1185,12 @@ export function useJournalActions(
       };
       const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
       const targetSections = [...dailySections(prev, toDate)];
-      let targetIndex = targetSections.findIndex(s => s.id === section.id);
-      if (targetIndex < 0) targetIndex = targetSections.findIndex(s => todoSectionKey(s.title) === todoSectionKey(section.title));
+      let targetIndex = supportsTodoSections(toDate)
+        ? targetSections.findIndex(s => s.id === section.id)
+        : targetSections.findIndex(s => !s.title.trim());
+      if (targetIndex < 0 && supportsTodoSections(toDate)) targetIndex = targetSections.findIndex(s => todoSectionKey(s.title) === todoSectionKey(section.title));
       if (targetIndex >= 0) targetSections[targetIndex] = { ...targetSections[targetIndex], items: [...targetSections[targetIndex].items, copied] };
-      else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: section.title, items: [copied] });
+      else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: supportsTodoSections(toDate) ? section.title : '', items: [copied] });
       const markedSource = {
         ...source,
         todos: (source.todos ?? []).map((sourceSection) => sourceSection.id === sectionId
