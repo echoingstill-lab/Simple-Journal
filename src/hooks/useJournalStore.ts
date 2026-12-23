@@ -1091,6 +1091,18 @@ export function useJournalActions(
     updateEntry(dateKey, (entry) => ({ ...entry, todos }));
   }, [updateEntry]);
 
+  const setTodosAllDates = useCallback((todos: TodoSection[]) => {
+    const dates = Object.keys(storeRef.current.entries);
+    setStore((prev) => ({
+      ...prev,
+      entries: Object.fromEntries(Object.entries(prev.entries).map(([dateKey, entry]) => [
+        dateKey,
+        { ...entry, todos: todos.map((section) => ({ ...section, items: section.items.map((item) => ({ ...item })) })) },
+      ])),
+    }));
+    for (const dateKey of dates) scheduleEntryWrite(dateKey);
+  }, [scheduleEntryWrite]);
+
   const setSmoking = useCallback((dateKey: string, slot: 'am' | 'noon' | 'pm' | 'bedtime', value: number) => {
     updateEntry(dateKey, (entry) => ({ ...entry, smoking: { am: 0, noon: 0, pm: 0, bedtime: 0, ...entry.smoking, [slot]: Math.max(0, Math.min(99, Math.round(value || 0))) } }));
   }, [updateEntry]);
@@ -1205,6 +1217,7 @@ export function useJournalActions(
     setNotes,
     setFeelings,
     setTodos,
+    setTodosAllDates,
     setSmoking,
     moveTodoToDate,
     toggleMedOptional,

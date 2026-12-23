@@ -87,6 +87,7 @@ function JournalView({
     setNotes,
     setFeelings,
     setTodos,
+    setTodosAllDates,
     setSmoking,
     moveTodoToDate,
     toggleMedOptional,
@@ -261,6 +262,7 @@ function JournalView({
               onChangeNotes={(notes) => setNotes(activeDateKey, notes)}
               onChangeFeelings={(feelings) => setFeelings(activeDateKey, feelings)}
               onChangeTodos={(todos) => setTodos(activeDateKey, todos)}
+              onChangeTodosAll={(todos) => setTodosAllDates(todos)}
               onChangeSmoking={(slot, value) => setSmoking(activeDateKey, slot, value)}
               onMoveTodoToTomorrow={(sectionId, itemId) => moveTodoToDate(activeDateKey, shiftDateKey(activeDateKey, 1), sectionId, itemId)}
               onClearDay={() => clearEntry(activeDateKey)}
