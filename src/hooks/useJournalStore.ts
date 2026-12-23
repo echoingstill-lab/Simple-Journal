@@ -929,10 +929,21 @@ export function useJournalActions(
 ) {
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
-      return (
-        store.entries[dateKey] ??
-        createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS)
-      );
+      const existing = store.entries[dateKey];
+      if (existing) return existing;
+      const empty = createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
+      const previousDate = new Date(`${dateKey}T12:00:00`);
+      previousDate.setDate(previousDate.getDate() - 1);
+      const previousKey = previousDate.toISOString().slice(0, 10);
+      const previous = store.entries[previousKey];
+      if (!previous?.todos?.length) return empty;
+      return {
+        ...empty,
+        todos: previous.todos.map((section) => ({
+          ...section,
+          items: section.items.map((item) => ({ ...item, done: false, subtasks: item.subtasks?.map((subtask) => ({ ...subtask, done: false })) })),
+        })),
+      };
     },
     [store.entries, store.defaultMedLabels]
   );
