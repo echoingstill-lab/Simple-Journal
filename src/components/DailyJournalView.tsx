@@ -130,23 +130,37 @@ function EditableJournalText({
 }
 
 function SubtaskList({ subtasks, onChange }: { subtasks: TodoSubtask[]; onChange: (next: TodoSubtask[]) => void }) {
+  const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const pendingFocus = useRef<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pendingFocus.current) return;
+    const target = document.querySelector<HTMLTextAreaElement>(`[data-todo-subtask-id="${pendingFocus.current}"]`);
+    pendingFocus.current = null;
+    target?.focus();
+  }, [subtasks]);
+  const add = (index: number) => {
+    const nextItem = { id: id(), text: '', done: false };
+    pendingFocus.current = nextItem.id;
+    onChange([...subtasks.slice(0, index + 1), nextItem, ...subtasks.slice(index + 1)]);
+    setEditingId(nextItem.id);
+  };
   return <div className="basis-full ml-7 mt-1 flex flex-col gap-1.5 border-l border-light-outline-variant/35 dark:border-dark-outline-variant pl-3">
-    {subtasks.map((subtask) => editingId === subtask.id ? (
-      <AutoResizeTextarea key={subtask.id} autoFocus value={subtask.text}
+    {subtasks.map((subtask, index) => editingId === subtask.id ? (
+      <AutoResizeTextarea key={subtask.id} autoFocus data-todo-subtask-id={subtask.id} value={subtask.text}
         onChange={(e) => onChange(subtasks.map((x) => x.id === subtask.id ? { ...x, text: e.target.value } : x))}
-        onBlur={() => setEditingId(null)} onKeyDown={(e) => { if (e.key === 'Escape') setEditingId(null); }}
-        placeholder="子任务" aria-label="Edit subtask" className="w-full bg-transparent border-0 p-0 font-body text-body-sm focus:ring-0" />
+        onBlur={() => setEditingId((current) => current === subtask.id ? null : current)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(index); } else if (e.key === 'Escape') { e.preventDefault(); setEditingId(null); } }}
+        placeholder="子任务" aria-label="Edit subtask" className="w-full min-w-0 bg-transparent border-0 p-0 font-body text-body-sm leading-relaxed focus:ring-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]" />
     ) : (
       <div key={subtask.id} className="flex items-start gap-2 min-w-0">
         <input type="checkbox" checked={subtask.done} onChange={(e) => onChange(subtasks.map((x) => x.id === subtask.id ? { ...x, done: e.target.checked } : x))} className="mt-1 shrink-0" aria-label="Complete subtask" />
-        <button type="button" onDoubleClick={() => setEditingId(subtask.id)} title="双击修改子任务" className={`flex-1 min-w-0 text-left font-body text-body-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${subtask.done ? 'line-through opacity-50' : ''}`}>{subtask.text || '子任务'}</button>
+        <button type="button" onDoubleClick={() => setEditingId(subtask.id)} title="双击修改子任务" className={`flex-1 min-w-0 text-left font-body text-body-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${subtask.done ? 'line-through opacity-50' : ''}`}>{subtask.text || '子任务'}</button>
         <button type="button" onClick={() => { if (window.confirm('删除这个子任务？')) onChange(subtasks.filter((x) => x.id !== subtask.id)); }} aria-label="Delete subtask" title="Delete subtask" className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
       </div>
     ))}
   </div>;
 }
-
 function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onChangeAll: (next: TodoSection[]) => void; onMoveItem: (sectionId: string, itemId: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
