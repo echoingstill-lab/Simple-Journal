@@ -653,7 +653,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                           title={slot.optionalMedTaken ? '已完成，点击取消完成' : '点击标记完成，双击或长按修改'}
                           className={`w-full min-w-0 text-left bg-transparent border-0 p-0 font-body text-body-md leading-snug text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${slot.optionalMedTaken ? 'line-through decoration-2 opacity-60' : ''}`}
                         >
-                          {slot.optionalMedLabel || '药名'}
+                          {slot.optionalMedLabel || '无'}
                         </button>
                         </>
                       )}
