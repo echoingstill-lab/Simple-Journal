@@ -452,6 +452,16 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   const weekdayFull = getWeekdayFull(dateKey);
   const weekdayShort = getWeekdayShort(dateKey);
   const isToday = dateKey === getTodayDateKey();
+  const backToToday = !isToday && (
+    <button
+      type="button"
+      onClick={onJumpToday}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 min-h-8 whitespace-nowrap font-label text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion}`}
+    >
+      <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+      Back to Today
+    </button>
+  );
   const loggedMealsCount = CORE_MEAL_KEYS.filter(
     (key) =>
       Boolean(entry.meals[key].text.trim()) || entry.meals[key].source !== null
@@ -506,16 +516,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           >
             <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </button>
-          {!isToday && (
-            <button
-              type="button"
-              onClick={onJumpToday}
-              className={`inline-flex items-center justify-center gap-1.5 px-gutter-sm py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 ${tactileMotion} whitespace-nowrap`}
-            >
-              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="font-label text-label-sm">Back to Today</span>
-            </button>
-          )}
+
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -544,8 +545,8 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
       </div>
 
       {/* Date Bar — Mobile */}
-      <div className="flex md:hidden items-center justify-between gap-gutter-xs">
-        <div className="flex items-center gap-1 min-w-0">
+      <div className="flex flex-wrap md:hidden items-center justify-between gap-gutter-xs">
+        <div className="flex flex-wrap items-center gap-1 min-w-0">
           <button
             type="button"
             onClick={() => onSelectDateKey(shiftDateKey(dateKey, -1))}
@@ -568,15 +569,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap ml-0.5">
             {weekdayShort}
           </span>
-          {!isToday && (
-            <button
-              type="button"
-              onClick={onJumpToday}
-              className={`px-2 py-1 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary hover:opacity-90 font-label text-label-sm ${tactileMotion} whitespace-nowrap`}
-            >
-              Back to Today
-            </button>
-          )}
+          {backToToday}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -598,7 +591,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
           <div className="min-w-0 flex flex-col gap-gutter-md lg:gap-gutter-lg">
             {/* DATE / WEEKDAY Header (Desktop / iPad Spread) */}
             <header className="hidden md:flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs shrink-0">
-              <div className="flex items-baseline justify-start gap-1.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-start gap-1.5 min-w-0">
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
                   DATE
                 </span>
@@ -611,6 +604,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                   aria-label="Date"
                   className="w-32 lg:w-36 min-w-0 bg-transparent border-0 border-b border-light-outline-variant dark:border-dark-outline-variant focus:border-light-primary dark:focus:border-dark-primary px-0 py-0 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface focus:ring-0 transition-colors"
                 />
+                {backToToday}
               </div>
               <div className="flex items-baseline gap-gutter-sm min-w-0">
                 <span className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">

@@ -183,6 +183,7 @@ function JournalView({
   const handleOpenDayInJournal = (dateKey: string) => {
     setActiveDateKey(dateKey);
     setActiveView('daily');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleChangeView = (view: AppView) => {
