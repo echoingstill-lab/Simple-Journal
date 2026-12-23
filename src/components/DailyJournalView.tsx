@@ -95,36 +95,84 @@ const MEAL_SOURCES: Exclude<MealSource, null>[] = ['Home', 'Takeout', 'Out'];
 function TodoEditor({ sections, onChange, onMoveItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onMoveItem: (sectionId: string, itemId: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
+  const pressTimer = useRef<number | null>(null);
+  const draggingSection = useRef<string | null>(null);
+  const draggingItem = useRef<{ sectionId: string; itemId: string } | null>(null);
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
+  const [editingItemId, setEditingItemId] = useState<{ sectionId: string; itemId: string } | null>(null);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const [activeItemId, setActiveItemId] = useState<{ sectionId: string; itemId: string } | null>(null);
+
   useEffect(() => {
     if (!pendingFocus.current) return;
-    const target = document.querySelector<HTMLInputElement>(`[data-todo-item-id="${pendingFocus.current}"]`);
+    const target = document.querySelector<HTMLTextAreaElement>(`[data-todo-item-id="${pendingFocus.current}"]`);
     pendingFocus.current = null;
     target?.focus();
   }, [sections]);
+  useEffect(() => () => { if (pressTimer.current !== null) window.clearTimeout(pressTimer.current); }, []);
+
+  const clearPress = () => { if (pressTimer.current !== null) window.clearTimeout(pressTimer.current); pressTimer.current = null; };
+  const beginLongPress = (kind: 'section' | 'item', sectionId: string, itemId?: string) => {
+    clearPress();
+    pressTimer.current = window.setTimeout(() => {
+      if (kind === 'section') draggingSection.current = sectionId;
+      else if (itemId) draggingItem.current = { sectionId, itemId };
+      pressTimer.current = null;
+    }, 500);
+  };
+  const endPointer = () => { clearPress(); draggingSection.current = null; draggingItem.current = null; };
   const update = (index: number, patch: Partial<TodoSection>) => onChange(sections.map((s, i) => i === index ? { ...s, ...patch } : s));
   const addItem = (index: number, focus = false) => {
     const newItem = { id: id(), text: '', done: false };
     if (focus) pendingFocus.current = newItem.id;
     update(index, { items: [...sections[index].items, newItem] });
+    setActiveItemId({ sectionId: sections[index].id, itemId: newItem.id });
+    setEditingItemId({ sectionId: sections[index].id, itemId: newItem.id });
   };
+  const reorderSections = (targetId: string) => {
+    const sourceId = draggingSection.current;
+    if (!sourceId || sourceId === targetId) return;
+    const from = sections.findIndex((s) => s.id === sourceId), to = sections.findIndex((s) => s.id === targetId);
+    if (from < 0 || to < 0) return;
+    const next = [...sections]; const [picked] = next.splice(from, 1); next.splice(to, 0, picked); onChange(next);
+  };
+  const reorderItems = (targetSectionId: string, targetItemId: string) => {
+    const source = draggingItem.current;
+    if (!source || source.sectionId !== targetSectionId || source.itemId === targetItemId) return;
+    const si = sections.findIndex((s) => s.id === targetSectionId); if (si < 0) return;
+    const items = [...sections[si].items]; const from = items.findIndex((x) => x.id === source.itemId), to = items.findIndex((x) => x.id === targetItemId);
+    if (from < 0 || to < 0) return;
+    const [picked] = items.splice(from, 1); items.splice(to, 0, picked); update(si, { items });
+  };
+
   return <div className="flex flex-col gap-3 text-body-md">
-    {sections.map((section, si) => <div key={section.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/todo-section', section.id)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const dragged = e.dataTransfer.getData('text/todo-section'); if (!dragged || dragged === section.id) return; const from = sections.findIndex((s) => s.id === dragged); const next = [...sections]; const [picked] = next.splice(from, 1); next.splice(si, 0, picked); onChange(next); }} className="group border border-light-outline-variant/25 p-3">
-      <div className="flex items-center gap-3">
-        <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide focus:ring-0" />
-        <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
-      </div>
-      {section.items.map((item, ii) => <div key={item.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/todo-item', `${section.id}:${item.id}`)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const raw = e.dataTransfer.getData('text/todo-item'); const [fromSection, fromItem] = raw.split(':'); if (fromSection !== section.id || fromItem === item.id) return; const from = section.items.findIndex((x) => x.id === fromItem); const nextItems = [...section.items]; const [picked] = nextItems.splice(from, 1); nextItems.splice(ii, 0, picked); update(si, { items: nextItems }); }} className="group/item flex items-center gap-3 py-2">
-        <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} />
-        <AutoResizeTextarea data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
-        <button type="button" onClick={() => onMoveItem(section.id, item.id)} aria-label="Move TODO to tomorrow" title="Move to tomorrow" className="opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity"><ChevronRight className="w-3 h-3" /></button>
-        <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO" className="opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity"><X className="w-3 h-3" /></button>
-      </div>)}
-      <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
-    </div>)}
+    {sections.map((section, si) => {
+      const isSectionEditing = editingSectionId === section.id, sectionActive = activeSectionId === section.id;
+      return <div key={section.id} onPointerEnter={() => reorderSections(section.id)} onPointerUp={endPointer}
+        className={`group border border-light-outline-variant/25 p-3 ${draggingSection.current === section.id ? 'opacity-60' : ''}`}>
+        <div className="flex items-start gap-3 min-w-0">
+          {isSectionEditing ? <input autoFocus value={section.title} onChange={(e) => update(si, { title: e.target.value })} onBlur={() => setEditingSectionId(null)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setEditingSectionId(null); } }} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 min-w-0 bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide focus:ring-0" />
+            : <button type="button" onClick={() => setActiveSectionId(section.id)} onDoubleClick={() => setEditingSectionId(section.id)} onPointerDown={() => beginLongPress('section', section.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className="flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide break-words [overflow-wrap:anywhere]" title="单击显示操作，双击修改，长按拖拽排序">{section.title || '未命名分区'}</button>}
+          <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`} className={`${sectionActive ? 'opacity-100' : 'opacity-0'} group-hover:opacity-100 transition-opacity shrink-0`}><X className="w-4 h-4" /></button>
+        </div>
+        {section.items.map((item, ii) => {
+          const itemEditing = editingItemId?.sectionId === section.id && editingItemId.itemId === item.id, itemActive = activeItemId?.sectionId === section.id && activeItemId.itemId === item.id;
+          return <div key={item.id} onPointerEnter={() => reorderItems(section.id, item.id)} onPointerUp={endPointer} className={`group/item flex items-start gap-3 py-2 min-w-0 ${draggingItem.current?.itemId === item.id ? 'opacity-60' : ''}`}>
+            <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} className="mt-1 shrink-0" />
+            {itemEditing ? <AutoResizeTextarea autoFocus data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onBlur={() => setEditingItemId((current) => current?.itemId === item.id ? null : current)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} />
+              : <button type="button" onClick={() => setActiveItemId({ sectionId: section.id, itemId: item.id })} onDoubleClick={() => setEditingItemId({ sectionId: section.id, itemId: item.id })} onPointerDown={() => beginLongPress('item', section.id, item.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className={`flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-body text-body-md leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} title="单击显示操作，双击修改，长按拖拽排序">{item.text || '今天要做什么？'}</button>}
+            <div className={`${itemActive ? 'opacity-100' : 'opacity-0'} group-hover/item:opacity-100 transition-opacity flex items-center gap-1 shrink-0`}>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onMoveItem(section.id, item.id); }} aria-label="Move TODO to tomorrow" title="Move to tomorrow"><ChevronRight className="w-3 h-3" /></button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); update(si, { items: section.items.filter((_, i) => i !== ii) }); }} aria-label="Delete TODO" title="Delete TODO"><X className="w-3 h-3" /></button>
+            </div>
+          </div>;
+        })}
+        <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
+      </div>;
+    })}
     <button type="button" className="inline-flex items-center gap-1 self-start rounded-full px-2 py-1 font-body text-body-sm font-medium opacity-85 hover:bg-light-surface-container dark:hover:bg-dark-surface-container" onClick={() => onChange([...sections, { id: id(), title: '', items: [{ id: id(), text: '', done: false }] }])}><Plus className="w-4 h-4" /> Add section</button>
   </div>;
 }
-
 export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   dateKey,
   entry,
@@ -305,6 +353,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
     (key) =>
       Boolean(entry.meals[key].text.trim()) || entry.meals[key].source !== null
   ).length;
+  const smokingTotal = (['am', 'noon', 'pm', 'bedtime'] as const).reduce((sum, slot) => sum + (entry.smoking?.[slot] ?? 0), 0);
   const todos = entry.todos ?? [];
   const updateTodo = (next: TodoSection[]) => onChangeTodos(next);
 
@@ -666,7 +715,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
             <div className="flex-none flex flex-col gap-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Smoking</h2>
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">数量</span>
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">总数：{smokingTotal}</span>
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {([['am', '早'], ['noon', '午'], ['pm', '晚'], ['bedtime', '睡前']] as const).map(([slot, label]) => (
