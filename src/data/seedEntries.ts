@@ -22,6 +22,7 @@ export function createEmptyEntry(
     notes: '',
     feelings: '',
     todos: [],
+    smoking: { am: 0, noon: 0, pm: 0, bedtime: 0 },
     gratitude: ['', '', '', '', ''],
     happyMoment: '',
     strokes: {

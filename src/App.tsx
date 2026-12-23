@@ -13,7 +13,7 @@ import { useAuth } from './hooks/useAuth';
 import { useJournalStore } from './hooks/useJournalStore';
 import { useTheme } from './hooks/useTheme';
 import { AppView, InputMode, PencilTool } from './types/journal';
-import { getTodayDateKey } from './utils/dateUtils';
+import { getTodayDateKey, shiftDateKey } from './utils/dateUtils';
 
 const accountCallback = /(?:#|&)type=(signup|recovery|magiclink)(?:&|$)/.test(location.hash);
 
@@ -87,6 +87,8 @@ function JournalView({
     setNotes,
     setFeelings,
     setTodos,
+    setSmoking,
+    moveTodoToDate,
     toggleMedOptional,
     setOptionalMedLabel,
     toggleOptionalMedTaken,
@@ -259,6 +261,8 @@ function JournalView({
               onChangeNotes={(notes) => setNotes(activeDateKey, notes)}
               onChangeFeelings={(feelings) => setFeelings(activeDateKey, feelings)}
               onChangeTodos={(todos) => setTodos(activeDateKey, todos)}
+              onChangeSmoking={(slot, value) => setSmoking(activeDateKey, slot, value)}
+              onMoveTodoToTomorrow={(sectionId, itemId) => moveTodoToDate(activeDateKey, shiftDateKey(activeDateKey, 1), sectionId, itemId)}
               onClearDay={() => clearEntry(activeDateKey)}
               onChangeGratitude={(idx, val) =>
                 setGratitude(activeDateKey, idx, val)

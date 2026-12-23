@@ -62,6 +62,8 @@ interface DailyJournalViewProps {
   onChangeNotes: (notes: string) => void;
   onChangeFeelings: (feelings: string) => void;
   onChangeTodos: (todos: TodoSection[]) => void;
+  onChangeSmoking: (slot: 'am' | 'noon' | 'pm' | 'bedtime', value: number) => void;
+  onMoveTodoToTomorrow: (sectionId: string, itemId: string) => void;
   onClearDay: () => void;
   onChangeGratitude: (index: number, value: string) => void;
   onChangeHappyMoment: (happyMoment: string) => void;
@@ -90,7 +92,7 @@ const CORE_MEAL_KEYS: MealSlotKey[] = ['am', 'noon', 'pm'];
 
 const MEAL_SOURCES: Exclude<MealSource, null>[] = ['Home', 'Takeout', 'Out'];
 
-function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void }) {
+function TodoEditor({ sections, onChange, onMoveItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onMoveItem: (sectionId: string, itemId: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
   useEffect(() => {
@@ -106,14 +108,15 @@ function TodoEditor({ sections, onChange }: { sections: TodoSection[]; onChange:
     update(index, { items: [...sections[index].items, newItem] });
   };
   return <div className="flex flex-col gap-3 text-body-md">
-    {sections.map((section, si) => <div key={section.id} className="group border border-light-outline-variant/25 p-3">
+    {sections.map((section, si) => <div key={section.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/todo-section', section.id)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const dragged = e.dataTransfer.getData('text/todo-section'); if (!dragged || dragged === section.id) return; const from = sections.findIndex((s) => s.id === dragged); const next = [...sections]; const [picked] = next.splice(from, 1); next.splice(si, 0, picked); onChange(next); }} className="group border border-light-outline-variant/25 p-3">
       <div className="flex items-center gap-3">
         <input value={section.title} onChange={(e) => update(si, { title: e.target.value })} placeholder="分区标题，例如 工作" aria-label={`TODO section ${si + 1} title`} className="flex-1 bg-transparent border-0 p-0 font-display text-title-md italic font-normal tracking-wide focus:ring-0" />
         <button type="button" onClick={() => onChange(sections.filter((_, i) => i !== si))} aria-label={`Delete TODO section ${si + 1}`} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"><X className="w-4 h-4" /></button>
       </div>
-      {section.items.map((item, ii) => <div key={item.id} className="group/item flex items-center gap-3 py-2">
+      {section.items.map((item, ii) => <div key={item.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/todo-item', `${section.id}:${item.id}`)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { const raw = e.dataTransfer.getData('text/todo-item'); const [fromSection, fromItem] = raw.split(':'); if (fromSection !== section.id || fromItem === item.id) return; const from = section.items.findIndex((x) => x.id === fromItem); const nextItems = [...section.items]; const [picked] = nextItems.splice(from, 1); nextItems.splice(ii, 0, picked); update(si, { items: nextItems }); }} className="group/item flex items-center gap-3 py-2">
         <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} />
-        <input data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" className={`flex-1 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
+        <AutoResizeTextarea data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 ${item.done ? 'line-through opacity-50' : ''}`} />
+        <button type="button" onClick={() => onMoveItem(section.id, item.id)} aria-label="Move TODO to tomorrow" title="Move to tomorrow" className="opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity"><ChevronRight className="w-3 h-3" /></button>
         <button type="button" onClick={() => update(si, { items: section.items.filter((_, i) => i !== ii) })} aria-label="Delete TODO" className="opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 transition-opacity"><X className="w-3 h-3" /></button>
       </div>)}
       <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
@@ -145,6 +148,8 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
   onChangeNotes,
   onChangeFeelings,
   onChangeTodos,
+  onChangeSmoking,
+  onMoveTodoToTomorrow,
   onClearDay,
   onChangeGratitude,
   onChangeHappyMoment,
@@ -658,6 +663,21 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
               })}
             </div>
 
+            <div className="flex-none flex flex-col gap-2 border-t border-light-outline-variant/40 dark:border-dark-outline-variant/40 pt-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Smoking</h2>
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">数量</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {([['am', '早'], ['noon', '午'], ['pm', '晚'], ['bedtime', '睡前']] as const).map(([slot, label]) => (
+                  <label key={slot} className="flex flex-col gap-1 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {label}
+                    <input type="number" min={0} max={99} value={entry.smoking?.[slot] ?? 0} onChange={(e) => onChangeSmoking(slot, Number(e.target.value))} className="w-full rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-transparent px-2 py-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
+                  </label>
+                ))}
+              </div>
+            </div>
+
             {/* * What I Did Today */}
             <div className="flex-none min-h-[360px] flex flex-col gap-gutter-xs min-w-0">
               <div className="flex items-baseline justify-between gap-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-xs shrink-0">
@@ -669,7 +689,7 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 </span>
               </div>
               <div className="relative flex-none min-h-[300px] paper-dot-grid rounded-md p-gutter-xs md:p-gutter-sm flex flex-col gap-2">
-                <TodoEditor sections={todos} onChange={updateTodo} />
+                <TodoEditor sections={todos} onChange={updateTodo} onMoveItem={onMoveTodoToTomorrow} />
                 <AutoResizeTextarea
                   allowFlexGrow
                   minHeightPx={204}

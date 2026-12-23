@@ -55,6 +55,7 @@ export interface DailyJournalEntry {
   notes: string;
   feelings?: string;
   todos?: TodoSection[];
+  smoking?: { am: number; noon: number; pm: number; bedtime: number };
   gratitude: [string, string, string, string, string];
   happyMoment: string;
   strokes: {

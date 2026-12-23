@@ -109,6 +109,12 @@ function sanitizeEntry(dateKey: string, raw: unknown): DailyJournalEntry {
     notes: typeof obj.notes === 'string' ? obj.notes : '',
     feelings: typeof obj.feelings === 'string' ? obj.feelings : '',
     todos: Array.isArray(obj.todos) ? (obj.todos as DailyJournalEntry['todos']) : [],
+    smoking: obj.smoking && typeof obj.smoking === 'object' ? {
+      am: Number((obj.smoking as Record<string, unknown>).am) || 0,
+      noon: Number((obj.smoking as Record<string, unknown>).noon) || 0,
+      pm: Number((obj.smoking as Record<string, unknown>).pm) || 0,
+      bedtime: Number((obj.smoking as Record<string, unknown>).bedtime) || 0,
+    } : { am: 0, noon: 0, pm: 0, bedtime: 0 },
     gratitude,
     happyMoment: typeof obj.happyMoment === 'string' ? obj.happyMoment : '',
     strokes: {

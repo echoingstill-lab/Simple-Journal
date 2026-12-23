@@ -196,6 +196,12 @@ function sanitizeEntryForCloud(
         id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done),
       })),
     })),
+    smoking: {
+      am: Math.max(0, Math.min(99, Number(entry.smoking?.am) || 0)),
+      noon: Math.max(0, Math.min(99, Number(entry.smoking?.noon) || 0)),
+      pm: Math.max(0, Math.min(99, Number(entry.smoking?.pm) || 0)),
+      bedtime: Math.max(0, Math.min(99, Number(entry.smoking?.bedtime) || 0)),
+    },
     strokes: {
       notes: clampStrokes(entry.strokes.notes || []),
       highlight: clampStrokes(entry.strokes.highlight || []),
@@ -260,6 +266,12 @@ function parseFirestoreEntry(
     happyMoment: typeof data.happyMoment === 'string' ? data.happyMoment : '',
     feelings: typeof data.feelings === 'string' ? data.feelings : '',
     todos: Array.isArray(data.todos) ? (data.todos as DailyJournalEntry['todos']) : [],
+    smoking: data.smoking && typeof data.smoking === 'object' ? {
+      am: Number((data.smoking as Record<string, unknown>).am) || 0,
+      noon: Number((data.smoking as Record<string, unknown>).noon) || 0,
+      pm: Number((data.smoking as Record<string, unknown>).pm) || 0,
+      bedtime: Number((data.smoking as Record<string, unknown>).bedtime) || 0,
+    } : { am: 0, noon: 0, pm: 0, bedtime: 0 },
     strokes: {
       notes: Array.isArray(rawStrokes.notes) ? (rawStrokes.notes as Stroke[]) : [],
       highlight: Array.isArray(rawStrokes.highlight)
@@ -1079,6 +1091,27 @@ export function useJournalActions(
     updateEntry(dateKey, (entry) => ({ ...entry, todos }));
   }, [updateEntry]);
 
+  const setSmoking = useCallback((dateKey: string, slot: 'am' | 'noon' | 'pm' | 'bedtime', value: number) => {
+    updateEntry(dateKey, (entry) => ({ ...entry, smoking: { am: 0, noon: 0, pm: 0, bedtime: 0, ...entry.smoking, [slot]: Math.max(0, Math.min(99, Math.round(value || 0))) } }));
+  }, [updateEntry]);
+
+  const moveTodoToDate = useCallback((fromDate: string, toDate: string, sectionId: string, itemId: string) => {
+    setStore((prev) => {
+      const source = prev.entries[fromDate] ?? createEmptyEntry(fromDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
+      const section = (source.todos ?? []).find((s) => s.id === sectionId);
+      const item = section?.items.find((i) => i.id === itemId);
+      if (!section || !item) return prev;
+      const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
+      const targetSections = [...(target.todos ?? [])];
+      const targetIndex = targetSections.findIndex((s) => s.title === section.title);
+      const copied = { ...item, id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}` };
+      if (targetIndex >= 0) targetSections[targetIndex] = { ...targetSections[targetIndex], items: [...targetSections[targetIndex].items, copied] };
+      else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: section.title, items: [copied] });
+      return { ...prev, entries: { ...prev.entries, [toDate]: { ...target, todos: targetSections } } };
+    });
+    scheduleEntryWrite(toDate);
+  }, [scheduleEntryWrite]);
+
   const toggleMedOptional = useCallback((dateKey: string, slot: MealSlotKey) => {
     updateEntry(dateKey, (entry) => ({
       ...entry, meals: { ...entry.meals, [slot]: { ...entry.meals[slot], medOptional: !entry.meals[slot].medOptional } },
@@ -1172,6 +1205,8 @@ export function useJournalActions(
     setNotes,
     setFeelings,
     setTodos,
+    setSmoking,
+    moveTodoToDate,
     toggleMedOptional,
     setOptionalMedLabel,
     toggleOptionalMedTaken,
