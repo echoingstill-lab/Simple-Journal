@@ -98,6 +98,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         .filter((x) => x.text.length > 0)
     : [];
 
+  const completedTodoSections = (selectedEntry?.todos ?? []).map((section) => ({
+    id: section.id,
+    title: section.title,
+    items: section.items.flatMap((item) => [
+      ...(item.done && item.text.trim() ? [{ id: item.id, text: item.text, child: false }] : []),
+      ...(item.subtasks ?? []).filter((subtask) => subtask.done && subtask.text.trim())
+        .map((subtask) => ({ id: `${item.id}:${subtask.id}`, text: subtask.text, child: item.done && Boolean(item.text.trim()) })),
+    ]),
+  })).filter((section) => section.items.length > 0);
+
   const selectedNotesStrokesCount = selectedEntry?.strokes.notes.length ?? 0;
   const selectedHighlightStrokesCount = selectedEntry?.strokes.highlight.length ?? 0;
   const tactileMotion =
@@ -181,7 +191,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <button
                   key={dateKey}
                   type="button"
-                  onClick={() => onSelectDateKey(dateKey)}
+                  onClick={() => { if (hasEntry) onSelectDateKey(dateKey); else onOpenDayInJournal(dateKey); }}
                   aria-current={isToday ? 'date' : undefined}
                   className={`w-full min-h-[44px] aspect-square lg:aspect-[6/5] rounded-md p-1 md:p-1.5 lg:p-2 border flex flex-col items-center justify-center md:items-start md:justify-between gap-1 transition-[transform,background-color,color,border-color,box-shadow] duration-state-change ease-state-change active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary/60 dark:focus-visible:ring-dark-primary/60 ${
                     isSelected
@@ -327,13 +337,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed whitespace-pre-line break-words">
+              {completedTodoSections.map((section) => (
+                <div key={section.id} className="flex flex-col gap-1 min-w-0">
+                  {section.title.trim() && <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{section.title}</span>}
+                  <ul className="flex flex-col gap-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {section.items.map((item) => <li key={item.id} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.child ? 'pl-4' : ''}`}>✓ {item.text}</li>)}
+                  </ul>
+                </div>
+              ))}
+              {(Boolean(selectedEntry?.notes.trim()) || selectedNotesStrokesCount > 0 || completedTodoSections.length === 0) && <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed whitespace-pre-line break-words">
                 {selectedMeaningful && selectedEntry?.notes.trim()
                   ? selectedEntry.notes
                   : selectedNotesStrokesCount > 0
                     ? 'Handwritten notes saved on dot-grid paper. Tap Open Day to view.'
                     : 'No journal entry for this day yet. Tap Open Day to start writing or sketching.'}
-              </p>
+              </p>}
             </div>
 
             {/* Gratitude Journal */}

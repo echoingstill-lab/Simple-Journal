@@ -33,6 +33,19 @@ import {
   TodoSection,
 } from '../types/journal';
 
+const todoSectionKey = (title: string) => title.replace(/\s+/g, '').toUpperCase();
+
+function mergeTodoSections(sections: TodoSection[]): TodoSection[] {
+  const result: TodoSection[] = [];
+  for (const section of sections) {
+    const key = todoSectionKey(section.title);
+    const existing = key ? result.find((candidate) => todoSectionKey(candidate.title) === key) : undefined;
+    if (existing) existing.items = [...existing.items, ...section.items];
+    else result.push({ ...section, items: [...section.items] });
+  }
+  return result;
+}
+
 const STORE_KEY = 'aurora-journal-store-v1';
 const CLOUD_CACHE_PREFIX = 'aurora-cloud-cache-v1-';
 
@@ -937,23 +950,23 @@ export function useJournalActions(
       const previous = store.entries[previousKey];
       if (!previous?.todos?.length) return empty;
       const defaultTitles = ['LIFE', 'WORK & STUDY', 'PERSONAL PROJECT'];
-      const previousShells: TodoSection[] = previous.todos.map((section) => ({ ...section, items: [] }));
+      const previousShells = mergeTodoSections(previous.todos.map((section) => ({ ...section, items: [] })));
       for (const title of defaultTitles) {
-        if (!previousShells.some((section) => section.title.trim().toUpperCase() === title)) {
+        if (!previousShells.some((section) => todoSectionKey(section.title) === todoSectionKey(title))) {
           previousShells.push({ id: `${dateKey}-todo-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`, title, items: [] });
         }
       }
       const orderedShells: TodoSection[] = [];
       for (const title of defaultTitles) {
-        const shell = previousShells.find((section) => section.title.trim().toUpperCase() === title);
+        const shell = previousShells.find((section) => todoSectionKey(section.title) === todoSectionKey(title));
         if (shell) orderedShells.push(shell);
       }
-      orderedShells.push(...previousShells.filter((section) => !defaultTitles.includes(section.title.trim().toUpperCase())));
+      orderedShells.push(...previousShells.filter((section) => !defaultTitles.some((title) => todoSectionKey(title) === todoSectionKey(section.title))));
       if (existing?.todos?.length) {
-        const existingByTitle = new Map(existing.todos.map((section) => [section.title, section]));
-        const matchedTitles = new Set(orderedShells.map((shell) => shell.title));
-        const unmatchedItems = existing.todos.filter((section) => !matchedTitles.has(section.title)).flatMap((section) => section.items);
-        const mergedTodos = orderedShells.map((shell) => existingByTitle.get(shell.title) ?? shell);
+        const existingByTitle = new Map(mergeTodoSections(existing.todos).map((section) => [todoSectionKey(section.title), section]));
+        const matchedTitles = new Set(orderedShells.map((shell) => todoSectionKey(shell.title)));
+        const unmatchedItems = existing.todos.filter((section) => !matchedTitles.has(todoSectionKey(section.title))).flatMap((section) => section.items);
+        const mergedTodos = orderedShells.map((shell) => existingByTitle.get(todoSectionKey(shell.title)) ?? shell);
         if (unmatchedItems.length > 0) mergedTodos.push({ id: `${dateKey}-todo-unmatched`, title: '', items: unmatchedItems });
         return { ...existing, todos: mergedTodos };
       }
@@ -1149,13 +1162,13 @@ export function useJournalActions(
         subtasks: selectedSubtasks?.map((subtask) => ({ ...subtask })),
       };
       const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
-      const targetSections = [...(target.todos ?? [])];
+      const targetSections = mergeTodoSections(target.todos ?? []);
       for (const sourceSection of source.todos ?? []) {
-        if (!targetSections.some((targetSection) => targetSection.title === sourceSection.title)) {
+        if (!targetSections.some((targetSection) => todoSectionKey(targetSection.title) === todoSectionKey(sourceSection.title))) {
           targetSections.push({ ...sourceSection, items: [] });
         }
       }
-      const targetIndex = targetSections.findIndex((s) => s.title === section.title);
+      const targetIndex = targetSections.findIndex((s) => todoSectionKey(s.title) === todoSectionKey(section.title));
       if (targetIndex >= 0) targetSections[targetIndex] = { ...targetSections[targetIndex], items: [...targetSections[targetIndex].items, copied] };
       else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: section.title, items: [copied] });
       const markedSource = {
