@@ -941,7 +941,7 @@ export function useJournalActions(
         ...empty,
         todos: previous.todos.map((section) => ({
           ...section,
-          items: section.items.map((item) => ({ ...item, text: '', done: false, subtasks: [] })),
+          items: [],
         })),
       };
     },
