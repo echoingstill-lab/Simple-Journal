@@ -21,10 +21,17 @@ export interface MealSlot {
   imageUrl?: string | null;
 }
 
+export interface TodoSubtask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface TodoItem {
   id: string;
   text: string;
   done: boolean;
+  subtasks?: TodoSubtask[];
 }
 
 export interface TodoSection {

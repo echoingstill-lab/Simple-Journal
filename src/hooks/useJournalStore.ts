@@ -193,7 +193,7 @@ function sanitizeEntryForCloud(
       id: String(section.id).slice(0, 80),
       title: String(section.title || '').slice(0, 120),
       items: (section.items || []).slice(0, 50).map((item) => ({
-        id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done),
+        id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done), subtasks: (item.subtasks || []).slice(0, 20).map((subtask) => ({ id: String(subtask.id).slice(0, 80), text: String(subtask.text || '').slice(0, 300), done: Boolean(subtask.done) })),
       })),
     })),
     smoking: {
