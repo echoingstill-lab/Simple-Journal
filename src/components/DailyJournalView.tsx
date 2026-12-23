@@ -130,14 +130,8 @@ function EditableJournalText({
 }
 
 function SubtaskList({ subtasks, onChange }: { subtasks: TodoSubtask[]; onChange: (next: TodoSubtask[]) => void }) {
-  const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const [editingId, setEditingId] = useState<string | null>(null);
-  const add = () => {
-    const next = [...subtasks, { id: id(), text: '', done: false }];
-    onChange(next);
-    setEditingId(next[next.length - 1].id);
-  };
-  return <div className="ml-7 mt-1 flex flex-col gap-1.5 border-l border-light-outline-variant/35 dark:border-dark-outline-variant pl-3">
+  return <div className="basis-full ml-7 mt-1 flex flex-col gap-1.5 border-l border-light-outline-variant/35 dark:border-dark-outline-variant pl-3">
     {subtasks.map((subtask) => editingId === subtask.id ? (
       <AutoResizeTextarea key={subtask.id} autoFocus value={subtask.text}
         onChange={(e) => onChange(subtasks.map((x) => x.id === subtask.id ? { ...x, text: e.target.value } : x))}
@@ -150,7 +144,6 @@ function SubtaskList({ subtasks, onChange }: { subtasks: TodoSubtask[]; onChange
         <button type="button" onClick={() => { if (window.confirm('删除这个子任务？')) onChange(subtasks.filter((x) => x.id !== subtask.id)); }} aria-label="Delete subtask" title="Delete subtask" className="opacity-60 hover:opacity-100"><X className="w-3 h-3" /></button>
       </div>
     ))}
-    <button type="button" onClick={add} className="self-start inline-flex items-center gap-1 font-body text-body-sm opacity-70 hover:opacity-100"><Plus className="w-3 h-3" /> 子任务</button>
   </div>;
 }
 
@@ -165,6 +158,7 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [activeItemId, setActiveItemId] = useState<{ sectionId: string; itemId: string } | null>(null);
   const editOriginal = useRef<{ sectionId: string; itemId?: string; text: string } | null>(null);
+  const [expandedSubtasks, setExpandedSubtasks] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     if (!pendingFocus.current) return;
@@ -191,6 +185,13 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
     update(index, { items: [...sections[index].items, newItem] });
     setActiveItemId({ sectionId: sections[index].id, itemId: newItem.id });
     setEditingItemId({ sectionId: sections[index].id, itemId: newItem.id });
+  };
+  const addSubtask = (sectionIndex: number, itemIndex: number) => {
+    const section = sections[sectionIndex];
+    const item = section.items[itemIndex];
+    const subtasks = [...(item.subtasks ?? []), { id: id(), text: '', done: false }];
+    update(sectionIndex, { items: section.items.map((x, i) => i === itemIndex ? { ...x, subtasks } : x) });
+    setExpandedSubtasks((current) => new Set(current).add(item.id));
   };
   const reorderSections = (targetId: string) => {
     const sourceId = draggingSection.current;
@@ -220,15 +221,16 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
         </div>
         {section.items.map((item, ii) => {
           const itemEditing = editingItemId?.sectionId === section.id && editingItemId.itemId === item.id, itemActive = activeItemId?.sectionId === section.id && activeItemId.itemId === item.id;
-          return <div key={item.id} onPointerEnter={() => reorderItems(section.id, item.id)} onPointerUp={endPointer} className={`group/item flex items-start gap-3 py-2 min-w-0 ${draggingItem.current?.itemId === item.id ? 'opacity-60' : ''}`}>
+          return <div key={item.id} onPointerEnter={() => reorderItems(section.id, item.id)} onPointerUp={endPointer} className={`group/item flex flex-wrap items-start gap-3 py-2 min-w-0 ${draggingItem.current?.itemId === item.id ? 'opacity-60' : ''}`}>
             <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} className="mt-1 shrink-0" />
             {itemEditing ? <AutoResizeTextarea autoFocus data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onBlur={() => { if (editOriginal.current?.itemId === item.id && editOriginal.current.text !== item.text && window.confirm('修改这个项目的全部日期？选择“取消”则仅修改今天。')) onChangeAll(sections); editOriginal.current = null; setEditingItemId((current) => current?.itemId === item.id ? null : current); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} />
               : <button type="button" onClick={() => setActiveItemId({ sectionId: section.id, itemId: item.id })} onDoubleClick={() => { editOriginal.current = { sectionId: section.id, itemId: item.id, text: item.text }; setEditingItemId({ sectionId: section.id, itemId: item.id }); }} onPointerDown={() => beginLongPress('item', section.id, item.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className={`flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-body text-body-md leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} title="单击显示操作，双击修改，长按拖拽排序">{item.text || '今天要做什么？'}</button>}
             <div className={`${itemActive ? 'opacity-100' : 'opacity-0'} group-hover/item:opacity-100 transition-opacity flex items-center gap-1 shrink-0`}>
+              <button type="button" onClick={(e) => { e.stopPropagation(); addSubtask(si, ii); }} aria-label="Add subtask" title="Add subtask"><Plus className="w-3 h-3" /></button>
               <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('将这个 TODO 复制到明天？')) onMoveItem(section.id, item.id); }} aria-label="Move TODO to tomorrow" title="Move to tomorrow"><ChevronRight className="w-3 h-3" /></button>
               <button type="button" onClick={(e) => { e.stopPropagation(); if (window.confirm('删除这个 TODO 项目？此操作不可撤销。')) update(si, { items: section.items.filter((_, i) => i !== ii) }); }} aria-label="Delete TODO" title="Delete TODO"><X className="w-3 h-3" /></button>
             </div>
-            {itemActive && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} />}
+            {expandedSubtasks.has(item.id) && <SubtaskList subtasks={item.subtasks ?? []} onChange={(subtasks) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, subtasks } : x) })} />}
           </div>;
         })}
         <button type="button" className="inline-flex items-center gap-1 font-body text-body-sm opacity-75" onClick={() => addItem(si)}><Plus className="w-3 h-3" /> Add item</button>
@@ -784,10 +786,10 @@ export const DailyJournalView: React.FC<DailyJournalViewProps> = ({
                 <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">今日总数：{smokingTotal}</span>
               </div>
               <div className="grid grid-cols-4 gap-2">
-                {([['am', '早'], ['noon', '午'], ['pm', '晚'], ['bedtime', '睡前']] as const).map(([slot, label]) => (
-                  <label key={slot} className="flex flex-col gap-1 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {([['am', 'AM'], ['noon', 'NOON'], ['pm', 'PM'], ['bedtime', 'BEDTIME']] as const).map(([slot, label]) => (
+                  <label key={slot} className="flex flex-col items-center gap-1 text-center font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {label}
-                    <input type="number" min={0} max={99} value={smokingValues[slot]} onChange={(e) => onChangeSmoking(slot, Number(e.target.value))} className="w-full rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-transparent px-2 py-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
+                    <input type="number" min={0} max={99} value={smokingValues[slot]} onChange={(e) => onChangeSmoking(slot, Number(e.target.value))} className="w-full rounded-md border border-light-outline-variant/50 dark:border-dark-outline-variant/50 bg-transparent px-2 py-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-center focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary" />
                   </label>
                 ))}
               </div>
