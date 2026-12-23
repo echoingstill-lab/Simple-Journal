@@ -1,3 +1,4 @@
+import { getTodayDateKey } from '../utils/dateUtils';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Account as User } from '../cloud';
 import {
@@ -35,15 +36,53 @@ import {
 
 const todoSectionKey = (title: string) => title.replace(/\s+/g, '').toUpperCase();
 
-function mergeTodoSections(sections: TodoSection[]): TodoSection[] {
-  const result: TodoSection[] = [];
-  for (const section of sections) {
-    const key = todoSectionKey(section.title);
-    const existing = key ? result.find((candidate) => todoSectionKey(candidate.title) === key) : undefined;
-    if (existing) existing.items = [...existing.items, ...section.items];
-    else result.push({ ...section, items: [...section.items] });
+type SectionHeader = Pick<TodoSection, 'id' | 'title'>;
+
+function dailySections(store: AuroraStoreData, date: string): TodoSection[] {
+  const own = store.entries[date]?.todos ?? [];
+  if (date < getTodayDateKey()) return own;
+
+  const prior = Object.keys(store.entries).filter(key =>
+    key < date && store.entries[key].todos?.some(section => section.title.trim())
+  ).sort().pop();
+  const template = prior ? store.entries[prior].todos ?? [] : [];
+  const result = [...own];
+  const matches = (a: SectionHeader, b: SectionHeader) =>
+    a.id === b.id || todoSectionKey(a.title) === todoSectionKey(b.title);
+  const headers: SectionHeader[] = [];
+  for (const { id, title } of template) {
+    if (title.trim() && !headers.some(h => matches(h, { id, title }))) headers.push({ id, title });
   }
+  // Repair partial default layouts while keeping user-defined layouts intact.
+  const defaults = ['LIFE', 'WORK & STUDY', 'PERSONAL PROJECT'];
+  if (headers.length < 3 && [...headers, ...own].some(h =>
+    defaults.some(title => todoSectionKey(title) === todoSectionKey(h.title)))) {
+    defaults.forEach((title, index) => {
+      const header = { title, id: `todo-default-${index}` };
+      if (!headers.some(h => matches(h, header))) headers.splice(index, 0, header);
+    });
+  }
+  headers.forEach((header, index) => {
+    if (!result.some(section => matches(section, header))) {
+      result.splice(index, 0, { ...header, items: [] });
+    }
+  });
   return result;
+}
+
+function applyLayout(own: TodoSection[], headers: SectionHeader[], rename?: { id: string; before: string }) {
+  if (rename) {
+    const next = headers.find(h => h.id === rename.id);
+    if (!next || !rename.before.trim()) return own;
+    const match = own.find(s => s.id === rename.id) ??
+      own.find(s => todoSectionKey(s.title) === todoSectionKey(rename.before));
+    return own.map(s => s === match && s.title !== next.title ? { ...s, title: next.title } : s);
+  }
+  const rank = (s: TodoSection) => headers.findIndex(h =>
+    h.id === s.id || (h.title.trim() && todoSectionKey(h.title) === todoSectionKey(s.title)));
+  const sorted = own.filter(s => rank(s) >= 0).sort((a, b) => rank(a) - rank(b));
+  let i = 0;
+  return own.map(s => rank(s) < 0 ? s : sorted[i++]);
 }
 
 const STORE_KEY = 'aurora-journal-store-v1';
@@ -942,35 +981,9 @@ export function useJournalActions(
 ) {
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
-      const existing = store.entries[dateKey];
-      const empty = existing ?? createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
-      const previousDate = new Date(`${dateKey}T12:00:00`);
-      previousDate.setDate(previousDate.getDate() - 1);
-      const previousKey = previousDate.toISOString().slice(0, 10);
-      const previous = store.entries[previousKey];
-      if (!previous?.todos?.length) return empty;
-      const defaultTitles = ['LIFE', 'WORK & STUDY', 'PERSONAL PROJECT'];
-      const previousShells = mergeTodoSections(previous.todos.map((section) => ({ ...section, items: [] })));
-      for (const title of defaultTitles) {
-        if (!previousShells.some((section) => todoSectionKey(section.title) === todoSectionKey(title))) {
-          previousShells.push({ id: `${dateKey}-todo-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`, title, items: [] });
-        }
-      }
-      const orderedShells: TodoSection[] = [];
-      for (const title of defaultTitles) {
-        const shell = previousShells.find((section) => todoSectionKey(section.title) === todoSectionKey(title));
-        if (shell) orderedShells.push(shell);
-      }
-      orderedShells.push(...previousShells.filter((section) => !defaultTitles.some((title) => todoSectionKey(title) === todoSectionKey(section.title))));
-      if (existing?.todos?.length) {
-        const existingByTitle = new Map(mergeTodoSections(existing.todos).map((section) => [todoSectionKey(section.title), section]));
-        const matchedTitles = new Set(orderedShells.map((shell) => todoSectionKey(shell.title)));
-        const unmatchedItems = existing.todos.filter((section) => !matchedTitles.has(todoSectionKey(section.title))).flatMap((section) => section.items);
-        const mergedTodos = orderedShells.map((shell) => existingByTitle.get(todoSectionKey(shell.title)) ?? shell);
-        if (unmatchedItems.length > 0) mergedTodos.push({ id: `${dateKey}-todo-unmatched`, title: '', items: unmatchedItems });
-        return { ...existing, todos: mergedTodos };
-      }
-      return { ...empty, todos: orderedShells };
+      const entry = store.entries[dateKey] ?? createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
+      if (dateKey < getTodayDateKey()) return entry;
+      return { ...entry, todos: dailySections(store, dateKey) };
     },
     [store.entries, store.defaultMedLabels]
   );
@@ -1129,17 +1142,25 @@ export function useJournalActions(
     updateEntry(dateKey, (entry) => ({ ...entry, todos }));
   }, [updateEntry]);
 
-  const setTodosAllDates = useCallback((todos: TodoSection[]) => {
-    const dates = Object.keys(storeRef.current.entries);
-    setStore((prev) => ({
-      ...prev,
-      entries: Object.fromEntries(Object.entries(prev.entries).map(([dateKey, entry]) => [
-        dateKey,
-        { ...entry, todos: todos.map((section) => ({ ...section, items: section.items.map((item) => ({ ...item })) })) },
-      ])),
-    }));
-    for (const dateKey of dates) scheduleEntryWrite(dateKey);
-  }, [scheduleEntryWrite]);
+  const setTodosAllDates = useCallback((headers: SectionHeader[], rename?: { id: string; before: string }) => {
+    const dates: string[] = [];
+    for (const [day, entry] of Object.entries(storeRef.current.entries)) {
+      const own = entry.todos;
+      if (!own?.length) continue;
+      const todos = applyLayout(own, headers, rename);
+      if (todos.some((section, i) => section !== own[i])) dates.push(day);
+    }
+    if (!dates.length) return;
+    setStore(prev => {
+      const entries = { ...prev.entries };
+      for (const day of dates) {
+        const entry = entries[day];
+        if (entry?.todos?.length) entries[day] = { ...entry, todos: applyLayout(entry.todos, headers, rename) };
+      }
+      return { ...prev, entries };
+    });
+    for (const day of dates) scheduleEntryWrite(day);
+  }, [scheduleEntryWrite, storeRef]);
 
   const setSmoking = useCallback((dateKey: string, slot: 'am' | 'noon' | 'pm' | 'bedtime', value: number) => {
     updateEntry(dateKey, (entry) => ({ ...entry, smoking: { am: 0, noon: 0, pm: 0, bedtime: 0, ...entry.smoking, [slot]: Math.max(0, Math.min(99, Math.round(value || 0))) } }));
@@ -1162,13 +1183,9 @@ export function useJournalActions(
         subtasks: selectedSubtasks?.map((subtask) => ({ ...subtask })),
       };
       const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
-      const targetSections = mergeTodoSections(target.todos ?? []);
-      for (const sourceSection of source.todos ?? []) {
-        if (!targetSections.some((targetSection) => todoSectionKey(targetSection.title) === todoSectionKey(sourceSection.title))) {
-          targetSections.push({ ...sourceSection, items: [] });
-        }
-      }
-      const targetIndex = targetSections.findIndex((s) => todoSectionKey(s.title) === todoSectionKey(section.title));
+      const targetSections = [...dailySections(prev, toDate)];
+      let targetIndex = targetSections.findIndex(s => s.id === section.id);
+      if (targetIndex < 0) targetIndex = targetSections.findIndex(s => todoSectionKey(s.title) === todoSectionKey(section.title));
       if (targetIndex >= 0) targetSections[targetIndex] = { ...targetSections[targetIndex], items: [...targetSections[targetIndex].items, copied] };
       else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: section.title, items: [copied] });
       const markedSource = {
