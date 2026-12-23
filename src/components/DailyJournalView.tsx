@@ -164,6 +164,7 @@ function SubtaskList({ subtasks, onChange }: { subtasks: TodoSubtask[]; onChange
 function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections: TodoSection[]; onChange: (next: TodoSection[]) => void; onChangeAll: (next: TodoSection[]) => void; onMoveItem: (sectionId: string, itemId: string) => void }) {
   const id = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const pendingFocus = useRef<string | null>(null);
+  const pendingSubtaskFocus = useRef<string | null>(null);
   const pressTimer = useRef<number | null>(null);
   const draggingSection = useRef<string | null>(null);
   const draggingItem = useRef<{ sectionId: string; itemId: string } | null>(null);
@@ -178,6 +179,12 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
     if (!pendingFocus.current) return;
     const target = document.querySelector<HTMLTextAreaElement>(`[data-todo-item-id="${pendingFocus.current}"]`);
     pendingFocus.current = null;
+    target?.focus();
+  }, [sections]);
+  useEffect(() => {
+    if (!pendingSubtaskFocus.current) return;
+    const target = document.querySelector<HTMLTextAreaElement>(`[data-todo-subtask-id="${pendingSubtaskFocus.current}"]`);
+    pendingSubtaskFocus.current = null;
     target?.focus();
   }, [sections]);
   useEffect(() => () => { if (pressTimer.current !== null) window.clearTimeout(pressTimer.current); }, []);
@@ -200,10 +207,12 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
     setActiveItemId({ sectionId: sections[index].id, itemId: newItem.id });
     setEditingItemId({ sectionId: sections[index].id, itemId: newItem.id });
   };
-  const addSubtask = (sectionIndex: number, itemIndex: number) => {
+  const addSubtask = (sectionIndex: number, itemIndex: number, focus = false) => {
     const section = sections[sectionIndex];
     const item = section.items[itemIndex];
-    const subtasks = [...(item.subtasks ?? []), { id: id(), text: '', done: false }];
+    const newSubtask = { id: id(), text: '', done: false };
+    const subtasks = [...(item.subtasks ?? []), newSubtask];
+    if (focus) pendingSubtaskFocus.current = newSubtask.id;
     update(sectionIndex, { items: section.items.map((x, i) => i === itemIndex ? { ...x, subtasks } : x) });
     setExpandedSubtasks((current) => new Set(current).add(item.id));
   };
@@ -237,7 +246,7 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
           const itemEditing = editingItemId?.sectionId === section.id && editingItemId.itemId === item.id, itemActive = activeItemId?.sectionId === section.id && activeItemId.itemId === item.id;
           return <div key={item.id} onPointerEnter={() => reorderItems(section.id, item.id)} onPointerUp={endPointer} className={`group/item flex flex-wrap items-start gap-3 py-2 min-w-0 ${draggingItem.current?.itemId === item.id ? 'opacity-60' : ''}`}>
             <input type="checkbox" checked={item.done} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, done: e.target.checked } : x) })} aria-label={`Complete ${item.text || `TODO ${ii + 1}`}`} className="mt-1 shrink-0" />
-            {itemEditing ? <AutoResizeTextarea autoFocus data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onBlur={() => { if (editOriginal.current?.itemId === item.id && editOriginal.current.text !== item.text && window.confirm('修改这个项目的全部日期？选择“取消”则仅修改今天。')) onChangeAll(sections); editOriginal.current = null; setEditingItemId((current) => current?.itemId === item.id ? null : current); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} />
+            {itemEditing ? <AutoResizeTextarea autoFocus data-todo-item-id={item.id} value={item.text} onChange={(e) => update(si, { items: section.items.map((x, i) => i === ii ? { ...x, text: e.target.value } : x) })} onBlur={() => { if (editOriginal.current?.itemId === item.id && editOriginal.current.text !== item.text && window.confirm('修改这个项目的全部日期？选择“取消”则仅修改今天。')) onChangeAll(sections); editOriginal.current = null; setEditingItemId((current) => current?.itemId === item.id ? null : current); }} onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); addSubtask(si, ii, true); } else if (e.key === 'Enter') { e.preventDefault(); addItem(si, true); } }} placeholder="今天要做什么？" aria-label={item.text || `TODO ${ii + 1}`} className={`flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md leading-relaxed resize-none focus:ring-0 break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} />
               : <button type="button" onClick={() => setActiveItemId({ sectionId: section.id, itemId: item.id })} onDoubleClick={() => { editOriginal.current = { sectionId: section.id, itemId: item.id, text: item.text }; setEditingItemId({ sectionId: section.id, itemId: item.id }); }} onPointerDown={() => beginLongPress('item', section.id, item.id)} onPointerUp={clearPress} onPointerCancel={endPointer} className={`flex-1 min-w-0 text-left select-none touch-none bg-transparent border-0 p-0 font-body text-body-md leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.done ? 'line-through opacity-50' : ''}`} title="单击显示操作，双击修改，长按拖拽排序">{item.text || '今天要做什么？'}</button>}
             <div className={`${itemActive ? 'opacity-100' : 'opacity-0'} group-hover/item:opacity-100 transition-opacity flex items-center gap-1 shrink-0`}>
               <button type="button" onClick={(e) => { e.stopPropagation(); addSubtask(si, ii); }} aria-label="Add subtask" title="Add subtask"><Plus className="w-3 h-3" /></button>

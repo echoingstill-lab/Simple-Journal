@@ -930,8 +930,8 @@ export function useJournalActions(
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
       const existing = store.entries[dateKey];
-      if (existing) return existing;
-      const empty = createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
+      const empty = existing ?? createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
+      if (existing?.todos?.length) return existing;
       const previousDate = new Date(`${dateKey}T12:00:00`);
       previousDate.setDate(previousDate.getDate() - 1);
       const previousKey = previousDate.toISOString().slice(0, 10);
@@ -941,7 +941,7 @@ export function useJournalActions(
         ...empty,
         todos: previous.todos.map((section) => ({
           ...section,
-          items: section.items.map((item) => ({ ...item, done: false, subtasks: item.subtasks?.map((subtask) => ({ ...subtask, done: false })) })),
+          items: section.items.map((item) => ({ ...item, text: '', done: false, subtasks: [] })),
         })),
       };
     },
