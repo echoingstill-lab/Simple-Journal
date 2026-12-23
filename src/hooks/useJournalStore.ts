@@ -931,18 +931,33 @@ export function useJournalActions(
     (dateKey: string): DailyJournalEntry => {
       const existing = store.entries[dateKey];
       const empty = existing ?? createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
-      if (existing?.todos?.length) return existing;
       const previousDate = new Date(`${dateKey}T12:00:00`);
       previousDate.setDate(previousDate.getDate() - 1);
       const previousKey = previousDate.toISOString().slice(0, 10);
       const previous = store.entries[previousKey];
       if (!previous?.todos?.length) return empty;
-      const previousShells = previous.todos.map((section) => ({ ...section, items: [] }));
+      const defaultTitles = ['LIFE', 'WORK & STUDY', 'PERSONAL PROJECT'];
+      const previousShells: TodoSection[] = previous.todos.map((section) => ({ ...section, items: [] }));
+      for (const title of defaultTitles) {
+        if (!previousShells.some((section) => section.title.trim().toUpperCase() === title)) {
+          previousShells.push({ id: `${dateKey}-todo-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`, title, items: [] });
+        }
+      }
+      const orderedShells: TodoSection[] = [];
+      for (const title of defaultTitles) {
+        const shell = previousShells.find((section) => section.title.trim().toUpperCase() === title);
+        if (shell) orderedShells.push(shell);
+      }
+      orderedShells.push(...previousShells.filter((section) => !defaultTitles.includes(section.title.trim().toUpperCase())));
       if (existing?.todos?.length) {
         const existingByTitle = new Map(existing.todos.map((section) => [section.title, section]));
-        return { ...existing, todos: previousShells.map((shell) => existingByTitle.get(shell.title) ?? shell) };
+        const matchedTitles = new Set(orderedShells.map((shell) => shell.title));
+        const unmatchedItems = existing.todos.filter((section) => !matchedTitles.has(section.title)).flatMap((section) => section.items);
+        const mergedTodos = orderedShells.map((shell) => existingByTitle.get(shell.title) ?? shell);
+        if (unmatchedItems.length > 0) mergedTodos.push({ id: `${dateKey}-todo-unmatched`, title: '', items: unmatchedItems });
+        return { ...existing, todos: mergedTodos };
       }
-      return { ...empty, todos: previousShells };
+      return { ...empty, todos: orderedShells };
     },
     [store.entries, store.defaultMedLabels]
   );

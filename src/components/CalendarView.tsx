@@ -302,7 +302,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   formattedMealLines.map((line, i) => (
                     <div
                       key={i}
-                      className="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-body text-body-md break-words [overflow-wrap:anywhere]"
+                      className="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-md break-words [overflow-wrap:anywhere]"
                     >
                       {line}
                     </div>
@@ -327,7 +327,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface leading-relaxed whitespace-pre-line break-words">
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant leading-relaxed whitespace-pre-line break-words">
                 {selectedMeaningful && selectedEntry?.notes.trim()
                   ? selectedEntry.notes
                   : selectedNotesStrokesCount > 0
