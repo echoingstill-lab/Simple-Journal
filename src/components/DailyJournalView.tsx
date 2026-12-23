@@ -221,7 +221,9 @@ function TodoEditor({ sections, onChange, onChangeAll, onMoveItem }: { sections:
     if (!sourceId || sourceId === targetId) return;
     const from = sections.findIndex((s) => s.id === sourceId), to = sections.findIndex((s) => s.id === targetId);
     if (from < 0 || to < 0) return;
-    const next = [...sections]; const [picked] = next.splice(from, 1); next.splice(to, 0, picked); onChange(next);
+    const next = [...sections]; const [picked] = next.splice(from, 1); next.splice(to, 0, picked);
+    onChange(next);
+    if (window.confirm('将这个分区顺序应用到全部日记（包括过去的日记）？选择“取消”则仅调整今天。')) onChangeAll(next);
   };
   const reorderItems = (targetSectionId: string, targetItemId: string) => {
     const source = draggingItem.current;
