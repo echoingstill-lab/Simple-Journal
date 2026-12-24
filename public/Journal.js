@@ -1,8 +1,17 @@
-// Simple Journal · Scriptable for iPhone
+// Simple Journal · Scriptable for iPhone · v1.1
 // Use one device only. Keep the dedicated list private.
 const web = new WebView()
 await web.loadURL("https://simple-journal-mocha.vercel.app/?reminders=1")
-const account = () => web.evaluateJavaScript(`
+// WKWebView also inspects the immediate value, even with a completion callback.
+// Discard promises and pass only strings through completion().
+async function evaluate(stage, code) {
+  try {
+    return await web.evaluateJavaScript("void (function(){\n" + code + "\n})();", true)
+  } catch (error) {
+    throw Error(stage + "失败 · v1.1 · " + error.message)
+  }
+}
+const account = () => evaluate("读取登录状态", `
   (() => {
     const end = Date.now() + 12000
     function poll() {
@@ -12,7 +21,7 @@ const account = () => web.evaluateJavaScript(`
     }
     poll()
   })()
-`, true)
+`)
 let owner = await account()
 if (!owner) {
   await web.present()
@@ -52,7 +61,7 @@ for (const r of await Reminder.all([list])) {
   rows.push({id, title:r.title || "", day:day(r.dueDate), done:r.isCompleted})
 }
 const payload = JSON.stringify({owner,start:state.start,base:state.base,rows})
-const result = await web.evaluateJavaScript("window.journalReminders.run(JSON.parse(" + JSON.stringify(payload) + ")).then(x=>completion(JSON.stringify(x))).catch(()=>completion(''))", true)
+const result = await evaluate("同步任务", "window.journalReminders.run(JSON.parse(" + JSON.stringify(payload) + ")).then(x=>completion(JSON.stringify(x))).catch(()=>completion(''))")
 if (!result) throw Error("同步未完成，请检查网络和登录状态后重试。")
 const {writes,base,imported,conflicts} = JSON.parse(result)
 for (const row of writes) {
