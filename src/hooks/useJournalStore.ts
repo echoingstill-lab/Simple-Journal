@@ -34,6 +34,23 @@ import {
   TodoSection,
 } from '../types/journal';
 
+// Read old nested lists without rewriting any day just because it was opened.
+export function flatTodoSection(section: TodoSection): TodoSection {
+  if (!section.items.some(item => item.subtasks?.length)) return section;
+  const ids = new Set(section.items.map(item => item.id));
+  const items = section.items.flatMap(({ subtasks = [], ...item }) => [
+    item,
+    ...subtasks.map(child => {
+      let id = child.id;
+      let suffix = 0;
+      while (ids.has(id)) id = child.id.slice(0, 65) + '-' + ++suffix;
+      ids.add(id);
+      return { ...child, id };
+    }),
+  ]);
+  return { ...section, items };
+}
+
 const todoSectionKey = (title: string) => title.replace(/\s+/g, '').toUpperCase();
 
 type SectionHeader = Pick<TodoSection, 'id' | 'title'>;
@@ -244,7 +261,7 @@ function sanitizeEntryForCloud(
     todos: (entry.todos || []).slice(0, 30).map((section) => ({
       id: String(section.id).slice(0, 80),
       title: String(section.title || '').slice(0, 120),
-      items: (section.items || []).slice(0, 50).map((item) => ({
+      items: (section.items || []).map((item) => ({
         id: String(item.id).slice(0, 80), text: String(item.text || '').slice(0, 500), done: Boolean(item.done), movedDirection: item.movedDirection === 'previous' || item.movedDirection === 'next' ? item.movedDirection : undefined, subtasks: (item.subtasks || []).slice(0, 20).map((subtask) => ({ id: String(subtask.id).slice(0, 80), text: String(subtask.text || '').slice(0, 300), done: Boolean(subtask.done) })),
       })),
     })),
@@ -982,8 +999,7 @@ export function useJournalActions(
   const getEntry = useCallback(
     (dateKey: string): DailyJournalEntry => {
       const entry = store.entries[dateKey] ?? createEmptyEntry(dateKey, store.defaultMedLabels ?? INITIAL_MED_LABELS);
-      if (!supportsTodoSections(dateKey) || dateKey < getTodayDateKey()) return entry;
-      return { ...entry, todos: dailySections(store, dateKey) };
+      return { ...entry, todos: dailySections(store, dateKey).map(flatTodoSection) };
     },
     [store.entries, store.defaultMedLabels]
   );
@@ -1167,21 +1183,18 @@ export function useJournalActions(
     updateEntry(dateKey, (entry) => ({ ...entry, smoking: { am: 0, noon: 0, pm: 0, bedtime: 0, ...entry.smoking, [slot]: Math.max(0, Math.min(99, Math.round(value || 0))) } }));
   }, [updateEntry]);
 
-  const moveTodoToDate = useCallback((fromDate: string, toDate: string, sectionId: string, itemId: string, subtaskId?: string) => {
+  const moveTodoToDate = useCallback((fromDate: string, toDate: string, sectionId: string, itemId: string) => {
     const direction: 'next' | 'previous' = toDate > fromDate ? 'next' : 'previous';
     setStore((prev) => {
       const source = prev.entries[fromDate] ?? createEmptyEntry(fromDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
-      const section = (source.todos ?? []).find((s) => s.id === sectionId);
+      const sourceSections = (source.todos ?? []).map(flatTodoSection);
+      const section = sourceSections.find((s) => s.id === sectionId);
       const item = section?.items.find((i) => i.id === itemId);
       if (!section || !item) return prev;
-      const selectedSubtasks = subtaskId
-        ? (item.subtasks ?? []).filter((subtask) => subtask.id === subtaskId)
-        : item.subtasks;
       const copied = {
         ...item,
         id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
         movedDirection: undefined,
-        subtasks: selectedSubtasks?.map((subtask) => ({ ...subtask })),
       };
       const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
       const targetSections = [...dailySections(prev, toDate)];
@@ -1193,7 +1206,7 @@ export function useJournalActions(
       else targetSections.push({ id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, title: supportsTodoSections(toDate) ? section.title : '', items: [copied] });
       const markedSource = {
         ...source,
-        todos: (source.todos ?? []).map((sourceSection) => sourceSection.id === sectionId
+        todos: sourceSections.map((sourceSection) => sourceSection.id === sectionId
           ? { ...sourceSection, items: sourceSection.items.map((sourceItem) => sourceItem.id === itemId ? { ...sourceItem, movedDirection: direction } : sourceItem) }
           : sourceSection),
       };

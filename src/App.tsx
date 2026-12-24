@@ -265,8 +265,8 @@ function JournalView({
               onChangeTodos={(todos) => setTodos(activeDateKey, todos)}
               onChangeTodosAll={setTodosAllDates}
               onChangeSmoking={(slot, value) => setSmoking(activeDateKey, slot, value)}
-              onMoveTodoToTomorrow={(sectionId, itemId, subtaskId) => moveTodoToDate(activeDateKey, shiftDateKey(activeDateKey, 1), sectionId, itemId, subtaskId)}
-              onMoveTodoToYesterday={(sectionId, itemId, subtaskId) => moveTodoToDate(activeDateKey, shiftDateKey(activeDateKey, -1), sectionId, itemId, subtaskId)}
+              onMoveTodoToTomorrow={(sectionId, itemId) => moveTodoToDate(activeDateKey, shiftDateKey(activeDateKey, 1), sectionId, itemId)}
+              onMoveTodoToYesterday={(sectionId, itemId) => moveTodoToDate(activeDateKey, shiftDateKey(activeDateKey, -1), sectionId, itemId)}
               onClearDay={() => clearEntry(activeDateKey)}
               onChangeGratitude={(idx, val) =>
                 setGratitude(activeDateKey, idx, val)

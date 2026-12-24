@@ -6,7 +6,7 @@ import {
   SquarePen,
 } from 'lucide-react';
 import { DailyJournalEntry } from '../types/journal';
-import { hasHandwriting, isEntryMeaningful } from '../hooks/useJournalStore';
+import { flatTodoSection, hasHandwriting, isEntryMeaningful } from '../hooks/useJournalStore';
 import {
   supportsTodoSections,
   formatSlashDate,
@@ -102,11 +102,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const completedTodoSections = (selectedEntry?.todos ?? []).map((section) => ({
     id: section.id,
     title: supportsTodoSections(selectedDateKey) ? section.title : '',
-    items: section.items.flatMap((item) => [
-      ...(item.done && item.text.trim() ? [{ id: item.id, text: item.text, child: false }] : []),
-      ...(item.subtasks ?? []).filter((subtask) => subtask.done && subtask.text.trim())
-        .map((subtask) => ({ id: `${item.id}:${subtask.id}`, text: subtask.text, child: item.done && Boolean(item.text.trim()) })),
-    ]),
+    items: flatTodoSection(section).items.filter(item => item.done && item.text.trim()),
   })).filter((section) => section.items.length > 0);
 
   const selectedNotesStrokesCount = selectedEntry?.strokes.notes.length ?? 0;
@@ -342,7 +338,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <div key={section.id} className="flex flex-col gap-1 min-w-0">
                   {section.title.trim() && <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{section.title}</span>}
                   <ul className="flex flex-col gap-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {section.items.map((item) => <li key={item.id} className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${item.child ? 'pl-4' : ''}`}>✓ {item.text}</li>)}
+                    {section.items.map((item) => <li key={item.id} className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">✓ {item.text}</li>)}
                   </ul>
                 </div>
               ))}
