@@ -4,11 +4,10 @@ import { dailySections, flatTodoSection } from './hooks/useJournalStore';
 import type { AuroraStoreData, TodoItem, TodoSection } from './types/journal';
 import { toDateKey } from './utils/dateUtils';
 
-type Row = { id: string; day: string; title: string; done: boolean };
+type Row = { id: string; day: string; title: string; done: boolean; plainTitle?: true };
 type Input = { owner: string; start: string; rows: Row[]; base: Row[] };
 const same = (a: Row, b: Row) => a.day === b.day && a.title === b.title && a.done === b.done;
 const validDay = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && toDateKey(new Date(s + 'T12:00:00')) === s;
-const format = (section: string, text: string) => '[' + (section || 'LIFE') + '] ' + text;
 function index(rows: Row[]) {
   const result = new Map(rows.map(r => [r.id, r]));
   if (result.size !== rows.length) throw Error('Duplicate task identity');
@@ -27,7 +26,7 @@ export function plan(store: AuroraStoreData, input: Input) {
       for (const item of section.items) {
         if (item.movedDirection || !item.text.trim()) continue;
         if (journal.has(item.id)) throw Error('Duplicate journal ID');
-        journal.set(item.id, { id: item.id, day, title: format(section.title, item.text), done: item.done });
+        journal.set(item.id, { id: item.id, day, title: item.text, done: item.done, plainTitle: true });
         locations.set(item.id, { section, item });
       }
     }
@@ -44,16 +43,25 @@ export function plan(store: AuroraStoreData, input: Input) {
     return entry.todos!;
   }
   for (const id of new Set([...journal.keys(), ...apple.keys()])) {
-    const j = journal.get(id), a = apple.get(id), b = base.get(id);
+    const j = journal.get(id), raw = apple.get(id), previous = base.get(id);
+    // Only old snapshots used a generated prefix. Compare both sides without it
+    // so an Apple edit during the upgrade is preserved.
+    const prefix = previous && !previous.plainTitle ? /^\[[^\]]*\] /.exec(previous.title)?.[0] : undefined;
+    const b = previous && prefix ? { ...previous, title: previous.title.slice(prefix.length) } : previous;
+    const a = raw && prefix && raw.title.startsWith(prefix) ? { ...raw, title: raw.title.slice(prefix.length) } : raw;
     if (b && (!a || !j)) continue; // A deletion never propagates or resurrects a task.
     if (!a && j) { writes.push(j); base.set(id, j); continue; }
     if (!a) continue;
     if (!validDay(a.day) || a.day < input.start || !a.title.trim() || typeof a.done !== 'boolean') continue;
-    if (j && same(j, a)) { base.set(id, j); continue; }
+    if (j && same(j, a)) {
+      if (raw !== a) writes.push(j);
+      base.set(id, j);
+      continue;
+    }
     if (j && b && same(a, b)) { writes.push(j); base.set(id, j); continue; }
     if (j && (!b || !same(j, b))) { conflicts.push(j.title); continue; }
     const old = locations.get(id);
-    const match = /^\[([^\]]+)\]\s*([\s\S]*)$/.exec(a.title);
+    const match = !old ? /^\[([^\]]+)\]\s*([\s\S]*)$/.exec(a.title) : null;
     const title = match?.[1].trim() || old?.section.title || 'LIFE';
     const text = match?.[2] ?? a.title;
     if (!text.trim()) continue;
@@ -73,8 +81,8 @@ export function plan(store: AuroraStoreData, input: Input) {
     if (changedGroup) target.items.push({ id, text, done: a.done });
     else Object.assign(target.items.find(i => i.id === id)!, { text, done: a.done });
     imported++;
-    const normalized = { id, title: format(target.title, text), day: a.day, done: a.done };
-    if (!same(normalized, a) || !b) writes.push(normalized);
+    const normalized: Row = { id, title: text, day: a.day, done: a.done, plainTitle: true };
+    if (raw !== a || !same(normalized, a) || !b) writes.push(normalized);
     base.set(id, normalized);
   }
   return { entries: Object.fromEntries([...touched].map(d => [d, store.entries[d]])),

@@ -22,10 +22,25 @@ test('Reminders sync is scoped, repeatable and conflict safe', async () => {
     assert.equal(first.writes.length, 1);
     assert.ok(!JSON.stringify(first).includes('PRIVATE'));
     const baseline = { start, rows: first.writes, base: first.base };
+    assert.equal(first.writes[0].title, 'walk');
+    const legacy = [{ id: 'a', title: '[LIFE] walk', day: start, done: false }];
+    const upgrade = plan(structuredClone(store), { start, rows: legacy, base: legacy });
+    assert.deepEqual(upgrade.entries, {});
+    assert.deepEqual(upgrade.result.writes, first.writes);
+    const edited = plan(structuredClone(store), { start, base: legacy,
+      rows: [{ ...legacy[0], title: '[LIFE] run', done: true }] });
+    assert.equal(edited.result.writes[0].title, 'run');
+    assert.equal(edited.entries[start].todos[0].items[0].done, true);
+    const work = structuredClone(store);
+    work.entries[start].todos[0].title = 'WORK & STUDY';
+    const checked = plan(work, { ...baseline, rows: [{ ...first.writes[0], done: true }] });
+    const original = checked.entries[start].todos.find((section: { id: string }) => section.id === 's');
+    assert.equal(original.title, 'WORK & STUDY');
+    assert.equal(original.items[0].done, true);
     assert.equal(plan(store, baseline).result.writes.length, 0);
     assert.equal(plan(store, { ...baseline, rows: [] }).result.writes.length, 0);
     item.text = 'edited';
-    assert.equal(plan(store, baseline).result.writes[0].title, '[LIFE] edited');
+    assert.equal(plan(store, baseline).result.writes[0].title, 'edited');
     const change = { ...baseline, rows: [{ ...first.writes[0], day: next, done: true }] };
     assert.equal(plan(store, change).result.conflicts.length, 1);
     item.text = 'walk';
