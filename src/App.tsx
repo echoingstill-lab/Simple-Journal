@@ -14,6 +14,7 @@ import { useJournalStore } from './hooks/useJournalStore';
 import { useTheme } from './hooks/useTheme';
 import { AppView, InputMode, PencilTool } from './types/journal';
 import { getTodayDateKey, shiftDateKey } from './utils/dateUtils';
+import { installAppleSync } from './appleSync';
 
 const accountCallback = /(?:#|&)type=(signup|recovery|magiclink)(?:&|$)/.test(location.hash);
 
@@ -22,8 +23,13 @@ const HANDWRITING_LAYOUT = '(min-width: 768px) and (min-height: 500px)';
 
 export default function App() {
   const session = useAuth();
+  const apple = cloud && location.search === '?reminders=1';
+  useEffect(() => {
+    if (apple && session.authReady) return installAppleSync(session.user?.uid);
+  }, [apple, session.authReady, session.user?.uid]);
   if (!session.authReady) return <main role="status">Loading journal…</main>;
   if (!session.user) return <Welcome session={session} />;
+  if (apple) return <main className="p-8">已登录 {session.user.email}。请点左上角「完成」返回 Scriptable 继续同步。</main>;
   // Mount journal storage only for the active account.
   if (cloud) return <CloudSession key={session.user.uid} session={session} uid={session.user.uid} />;
   return <JournalSession key={session.user.uid} {...session} />;

@@ -55,7 +55,7 @@ const todoSectionKey = (title: string) => title.replace(/\s+/g, '').toUpperCase(
 
 type SectionHeader = Pick<TodoSection, 'id' | 'title'>;
 
-function dailySections(store: AuroraStoreData, date: string): TodoSection[] {
+export function dailySections(store: AuroraStoreData, date: string): TodoSection[] {
   const own = store.entries[date]?.todos ?? [];
   if (!supportsTodoSections(date) || date < getTodayDateKey()) return own;
 
@@ -1193,7 +1193,8 @@ export function useJournalActions(
       if (!section || !item) return prev;
       const copied = {
         ...item,
-        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+        // Preserve the active task's identity across dates. The arrow is a separate history row.
+        id: item.id,
         movedDirection: undefined,
       };
       const target = prev.entries[toDate] ?? createEmptyEntry(toDate, prev.defaultMedLabels ?? INITIAL_MED_LABELS);
@@ -1207,7 +1208,7 @@ export function useJournalActions(
       const markedSource = {
         ...source,
         todos: sourceSections.map((sourceSection) => sourceSection.id === sectionId
-          ? { ...sourceSection, items: sourceSection.items.map((sourceItem) => sourceItem.id === itemId ? { ...sourceItem, movedDirection: direction } : sourceItem) }
+          ? { ...sourceSection, items: sourceSection.items.map((sourceItem) => sourceItem.id === itemId ? { ...sourceItem, id: crypto.randomUUID(), movedDirection: direction } : sourceItem) }
           : sourceSection),
       };
       return { ...prev, entries: { ...prev.entries, [fromDate]: markedSource, [toDate]: { ...target, todos: targetSections } } };

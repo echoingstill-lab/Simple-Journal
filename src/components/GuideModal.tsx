@@ -129,6 +129,22 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
           })}
         </div>
 
+        <details className="text-sm leading-relaxed">
+          <summary className="cursor-pointer font-semibold">Apple 提醒事项 · What I Did Today 双向同步</summary>
+          <p className="my-2">在一台 iPhone 安装 Scriptable，复制脚本后点 +，粘贴并运行。登录 Journal，允许访问提醒事项。脚本会创建独立清单，请保持清单私密。</p>
+          <button type="button" className="underline" onClick={async e => {
+            const button = e.currentTarget;
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'text/plain': fetch('/Journal.js', { cache: 'no-store' }).then(async r => {
+                const text = await r.text();
+                if (!r.ok || !text.startsWith('// Simple Journal')) throw Error();
+                return new Blob([text], { type: 'text/plain' });
+              }) })]);
+              button.textContent = '已复制，去 Scriptable 粘贴';
+            } catch { button.textContent = '请打开右侧脚本，全选复制'; }
+          }}>复制脚本</button> · <a className="underline" href="/Journal.js" target="_blank" rel="noreferrer">查看脚本</a>
+          <p className="mt-2">每次运行时同步标题、日期和完成状态。首次从今天开始。苹果端新增请设日期，默认归入 LIFE，也可写 [WORK &amp; STUDY] 任务名。保留备注中的同步标识。删除不联动，双端冲突请手动改成一致。仅用一台设备运行脚本，其他设备通过 iCloud 查看。</p>
+        </details>
         <footer className="flex justify-end pt-gutter-xs">
           <button
             type="button"
